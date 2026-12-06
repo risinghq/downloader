@@ -1,6 +1,5 @@
 {
   "name": "downloader-site",
-  "version": "0.0.0",
   "private": true,
   "homepage": "https://opensource.rising.sh/downloader/",
   "type": "module",
