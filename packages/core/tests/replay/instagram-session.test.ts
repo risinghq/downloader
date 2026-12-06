@@ -232,6 +232,28 @@ describe("saved posts", () => {
     ]);
   });
 
+  test("a post without an author is skipped and collection IDs are kept", async () => {
+    globalThis.fetch = (async (input: string | URL | Request) => {
+      if (String(input) === "https://www.instagram.com/") {
+        return new Response(HOME);
+      }
+      const dead = { ...node("D1"), user: undefined };
+      return Response.json({
+        items: [
+          { media: dead },
+          { media: { ...node("S1"), saved_collection_ids: [11, "22"] } },
+          { media: node("S2") },
+        ],
+        more_available: false,
+      });
+    }) as typeof fetch;
+    const { posts } = await listInstagramSaved("viewer", { cookies: SESSION });
+    expect(posts.map((p) => [p.shortcode, p.collections])).toEqual([
+      ["S1", ["11", "22"]],
+      ["S2", []],
+    ]);
+  });
+
   test("a named collection pages its own feed by max_id", async () => {
     serve_saved();
     const first = await listInstagramSaved("viewer", {

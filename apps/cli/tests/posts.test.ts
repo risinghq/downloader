@@ -22,6 +22,12 @@ const posts: core.Post[] = ["a", "b", "c"].map((shortcode) => ({
   thumbnail: "",
 }));
 
+const resolved = (name: string) => ({
+  urls: [{ type: "image" as const, url: base, filename: name }],
+  headers: {},
+  meta: { title: "", author: "acct", platform: "instagram", thumbnail: "" },
+});
+
 let listing: (options: core.ListPostsOptions) => Promise<core.PostPage>;
 // Listing and resolving append here in call order.
 let events: string[] = [];
@@ -207,6 +213,51 @@ describe("downloader <saved posts URL>", () => {
       "resolve c",
     ]);
     expect(envelope.meta.user).toBe("acct");
+  });
+
+  test("--by-collection saves each collection in its own folder", async () => {
+    await Bun.write(
+      join(config, "auth.json"),
+      JSON.stringify({ instagram: { cookies: { sessionid: "s" } } }),
+    );
+    const listed = [
+      ["a", ["11"]],
+      ["b", ["11", "22"]],
+      ["c", []],
+    ] as const;
+    listing = async () => ({
+      posts: listed.map(([shortcode, collections]) => ({
+        ...(posts[0] as core.Post),
+        shortcode,
+        url: `https://www.instagram.com/p/${shortcode}/`,
+        collections: [...collections],
+        resolved: resolved(`${shortcode}.jpg`),
+      })),
+    });
+    const { code, envelope } = await run(
+      saved_url.replace("all-posts/", ""),
+      "--by-collection",
+      "-o",
+      out,
+    );
+    expect(code).toBe(0);
+    expect((await readdir(join(out, "collection-11"))).toSorted()).toEqual([
+      "a.jpg",
+      "b.jpg",
+    ]);
+    expect(await readdir(join(out, "collection-22"))).toEqual(["b.jpg"]);
+    expect(await readdir(join(out, "uncollected"))).toEqual(["c.jpg"]);
+    expect(envelope.meta.collections).toEqual({
+      "11": 2,
+      "22": 1,
+      uncollected: 1,
+    });
+  });
+
+  test("--by-collection refuses an account that is not your saved posts", async () => {
+    const { code, envelope } = await run("@acct", "--by-collection");
+    expect(code).not.toBe(0);
+    expect(envelope.error.message).toContain("saved posts");
   });
 
   test("a resolved post skips resolve and --metadata records it", async () => {
