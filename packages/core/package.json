@@ -1,5 +1,5 @@
 {
-  "name": "@risinghq/downloader",
+  "name": "@totallynotdavid/downloader",
   "version": "1.3.0",
   "description": "Get direct download URLs from YouTube, Instagram, TikTok, X, and more.",
   "keywords": [

@@ -6,7 +6,7 @@ import { join } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import { promisify } from "node:util";
 import { UsageError } from "./args.ts";
-import { type Cookies, on_instagram } from "@risinghq/downloader-shared";
+import { type Cookies, on_instagram } from "@totallynotdavid/downloader-shared";
 import { CliError } from "./errors.ts";
 import { debug } from "./output.ts";
 

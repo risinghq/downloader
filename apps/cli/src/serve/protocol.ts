@@ -1,5 +1,5 @@
-import type { MediaItem, Post } from "@risinghq/downloader";
-import type { Saved } from "@risinghq/downloader-shared";
+import type { MediaItem, Post } from "@totallynotdavid/downloader";
+import type { Saved } from "@totallynotdavid/downloader-shared";
 
 // Version of the line protocol. A client refuses a server whose ready line
 // names another version.

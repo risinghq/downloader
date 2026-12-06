@@ -1,6 +1,6 @@
 import { appendFile, mkdir } from "node:fs/promises";
 import { basename, join } from "node:path";
-import type { MediaResult } from "@risinghq/downloader";
+import type { MediaResult } from "@totallynotdavid/downloader";
 import type { Saved } from "./fetch-media.ts";
 
 export const METADATA_FILE = "posts.jsonl";

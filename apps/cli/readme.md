@@ -1,4 +1,4 @@
-# @risinghq/downloader-cli
+# @totallynotdavid/downloader-cli
 
 `downloader` saves the media of a public post from Instagram, TikTok, YouTube,
 X, Reddit, Facebook, Pinterest or Imgur to the current directory. Pass `@user`

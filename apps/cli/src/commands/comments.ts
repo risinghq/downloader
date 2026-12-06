@@ -3,8 +3,11 @@ import {
   type CommentPage,
   listInstagramComments,
   listInstagramReplies,
-} from "@risinghq/downloader";
-import { required_cookies, session_refused } from "@risinghq/downloader-shared";
+} from "@totallynotdavid/downloader";
+import {
+  required_cookies,
+  session_refused,
+} from "@totallynotdavid/downloader-shared";
 import { type CommandSpec, parse, UsageError } from "../args.ts";
 import { data, json_ok, spin } from "../output.ts";
 

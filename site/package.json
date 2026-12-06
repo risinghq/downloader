@@ -18,7 +18,7 @@
     "description": "Save the photos and videos of public posts from Instagram, TikTok, YouTube, X, Reddit, Facebook, Pinterest and Imgur.",
     "docs": "../docs",
     "docsPath": "docs",
-    "npm": "@risinghq/downloader",
+    "npm": "@totallynotdavid/downloader",
     "repository": "https://github.com/risinghq/downloader",
     "branch": "master"
   }

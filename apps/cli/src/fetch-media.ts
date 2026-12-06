@@ -1,6 +1,6 @@
 import { stat } from "node:fs/promises";
 import { dirname } from "node:path";
-import { type MediaResult, resolve } from "@risinghq/downloader";
+import { type MediaResult, resolve } from "@totallynotdavid/downloader";
 import {
   type Cookies,
   type DownloadResult,
@@ -9,7 +9,7 @@ import {
   remember,
   type Saved as Remembered,
   with_session,
-} from "@risinghq/downloader-shared";
+} from "@totallynotdavid/downloader-shared";
 import { color, format_bytes, log, spin } from "./output.ts";
 
 export type Saved = {

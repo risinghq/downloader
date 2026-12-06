@@ -9,7 +9,7 @@ import {
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { NetworkError } from "@risinghq/downloader";
+import { NetworkError } from "@totallynotdavid/downloader";
 import { download } from "../src/download.ts";
 
 const BODY = "x".repeat(64 * 1024);

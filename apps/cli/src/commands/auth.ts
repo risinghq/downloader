@@ -4,7 +4,7 @@ import {
   BlockedError,
   getInstagramViewer,
   type InstagramViewer,
-} from "@risinghq/downloader";
+} from "@totallynotdavid/downloader";
 import { type CommandSpec, parse, UsageError } from "../args.ts";
 import { BROWSERS, browser_cookies } from "../browsers.ts";
 import {
@@ -14,7 +14,7 @@ import {
   parse_sessionid,
   read_auth,
   save_session,
-} from "@risinghq/downloader-shared";
+} from "@totallynotdavid/downloader-shared";
 import { CliError } from "../errors.ts";
 import {
   color,

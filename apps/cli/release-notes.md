@@ -1,4 +1,4 @@
-@risinghq/downloader-cli 0.3.0 is out.
+@totallynotdavid/downloader-cli 0.3.0 is out.
 
 This release comes the same day as 0.2.0. It changes how the tool is installed,
 not what it does.

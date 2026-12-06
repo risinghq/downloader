@@ -11,7 +11,7 @@ instead; see [Signed-in requests](#signed-in-requests).
 `resolve` accepts `/p/<code>/`, `/reel/<code>/`, and `/tv/<code>/` URLs.
 
 ```typescript
-import { resolve } from "@risinghq/downloader";
+import { resolve } from "@totallynotdavid/downloader";
 
 const result = await resolve("https://www.instagram.com/p/DcepzLhTqxC/");
 ```
@@ -26,7 +26,7 @@ An account URL or a URL without one of the supported post paths rejects with a
 ## List an account's posts
 
 ```typescript
-import { listInstagramPosts } from "@risinghq/downloader";
+import { listInstagramPosts } from "@totallynotdavid/downloader";
 
 const first = await listInstagramPosts("uni_oficial");
 for (const post of first.posts) {
@@ -170,7 +170,7 @@ import {
   getInstagramViewer,
   listInstagramPosts,
   resolve,
-} from "@risinghq/downloader";
+} from "@totallynotdavid/downloader";
 
 const cookies = { sessionid: process.env.IG_SESSIONID ?? "" };
 

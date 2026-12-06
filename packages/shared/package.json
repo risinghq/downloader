@@ -1,5 +1,5 @@
 {
-  "name": "@risinghq/downloader-shared",
+  "name": "@totallynotdavid/downloader-shared",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -12,6 +12,6 @@
     "typecheck": "bun x tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@risinghq/downloader": "workspace:*"
+    "@totallynotdavid/downloader": "workspace:*"
   }
 }

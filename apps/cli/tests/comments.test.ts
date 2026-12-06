@@ -2,7 +2,7 @@ import { afterAll, beforeEach, describe, expect, mock, test } from "bun:test";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import * as core from "@risinghq/downloader";
+import * as core from "@totallynotdavid/downloader";
 
 const POST = "https://www.instagram.com/p/BA/";
 // Requests in call order: "comments <cursor>" or "replies <id> <cursor>".
@@ -21,7 +21,7 @@ function comment(id: string, replies = 0, parent?: string): core.Comment {
   };
 }
 
-mock.module("@risinghq/downloader", () => ({
+mock.module("@totallynotdavid/downloader", () => ({
   ...core,
   listInstagramComments: async (
     _: string,

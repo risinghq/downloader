@@ -1,18 +1,18 @@
-# @risinghq/downloader
+# @totallynotdavid/downloader
 
-`@risinghq/downloader` is a TypeScript library for applications that need direct
-media URLs from public social posts. Pass a post URL to `resolve`, then fetch
-the returned media with the returned headers. The library parses public
+`@totallynotdavid/downloader` is a TypeScript library for applications that need
+direct media URLs from public social posts. Pass a post URL to `resolve`, then
+fetch the returned media with the returned headers. The library parses public
 responses; it does not download files or run a browser. For Instagram it can use
 a session you pass in, but it never logs in itself.
 
 ```sh
-npm install @risinghq/downloader
+npm install @totallynotdavid/downloader
 ```
 
 ```typescript
 import { writeFile } from "node:fs/promises";
-import { resolve } from "@risinghq/downloader";
+import { resolve } from "@totallynotdavid/downloader";
 
 const result = await resolve("https://www.instagram.com/p/DcepzLhTqxC/");
 
