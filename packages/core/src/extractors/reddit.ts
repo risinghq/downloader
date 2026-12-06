@@ -4,7 +4,6 @@ import {
   ParseError,
   PlatformNotSupportedError,
 } from "../errors.ts";
-import { route } from "../router.ts";
 import type { MediaItem, MediaResult, ResolveOptions } from "../types.ts";
 
 const EMBED_ORIGIN = "https://embed.reddit.com";
@@ -247,15 +246,21 @@ function post_meta(
   return meta;
 }
 
+// Finds the extractor of another supported site for a link, or null.
+type FollowLink = (
+  link: string,
+) => ((link: string, options: ResolveOptions) => Promise<MediaResult>) | null;
+
 // A link post points elsewhere. Another supported site resolves it; a direct
 // image link is returned as is.
 async function link_result(
   link: string,
   options: ResolveOptions,
+  follow: FollowLink,
 ): Promise<MediaResult | MediaItem[]> {
   const target = new URL(link);
-  const extractor = route(link);
-  if (extractor && extractor !== resolve) return extractor(link, options);
+  const extractor = follow(link);
+  if (extractor) return extractor(link, options);
   if (IMAGE_EXTENSION_REGEX.test(target.pathname)) {
     const file = target.pathname.split("/").pop() ?? "image.jpg";
     return [{ type: "image", url: link, filename: `reddit-${file}` }];
@@ -266,6 +271,7 @@ async function link_result(
 export default async function resolve(
   url: string,
   options: ResolveOptions,
+  follow: FollowLink = () => null,
 ): Promise<MediaResult> {
   try {
     const ref = await resolve_ref(url, options);
@@ -290,7 +296,7 @@ export default async function resolve(
       const file = new URL(post.url).pathname.split("/").pop() ?? `${id}.jpg`;
       urls = [{ type: "image", url: post.url, filename: `reddit-${file}` }];
     } else if (post.type === "link" && post.url) {
-      const linked = await link_result(post.url, options);
+      const linked = await link_result(post.url, options, follow);
       if (!Array.isArray(linked)) return linked;
       urls = linked;
     } else {

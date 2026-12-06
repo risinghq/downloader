@@ -9,7 +9,7 @@ export const PROTOCOL = 1;
 export type Tile = Post & { saved: boolean };
 
 // What a client may ask, by method name.
-export type Requests = {
+type Requests = {
   resolve: {
     params: { url: string };
     response: { url: string; platform: string; items: MediaItem[] };
@@ -42,7 +42,7 @@ export type Requests = {
   logout: { params: {}; response: null };
 };
 
-export type Events = {
+type Events = {
   ready: { protocol: number };
   progress: {
     id: unknown;

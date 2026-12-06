@@ -10,9 +10,9 @@ import {
 } from "@totallynotdavid/downloader-shared";
 import { UsageError } from "./args.ts";
 
-export const ISSUES_URL = "https://github.com/risinghq/downloader/issues";
+const ISSUES_URL = "https://github.com/risinghq/downloader/issues";
 
-export type Failure = {
+type Failure = {
   code: string;
   message: string;
   hint?: string;

@@ -13,6 +13,14 @@ type ExtractorFn = (
   options: ResolveOptions,
 ) => Promise<MediaResult>;
 
+// A Reddit link post resolves through another site's extractor. Reddit is
+// excluded, so a link back to Reddit cannot loop.
+const reddit_extractor: ExtractorFn = (url, options) =>
+  reddit(url, options, (link) => {
+    const extractor = route(link);
+    return extractor === reddit_extractor ? null : extractor;
+  });
+
 const EXTRACTORS = new Map<string, ExtractorFn>([
   ["instagram.com", instagram],
   ["tiktok.com", tiktok],
@@ -27,8 +35,8 @@ const EXTRACTORS = new Map<string, ExtractorFn>([
   ["x.com", twitter],
   ["youtube.com", youtube],
   ["youtu.be", youtube],
-  ["reddit.com", reddit],
-  ["redd.it", reddit],
+  ["reddit.com", reddit_extractor],
+  ["redd.it", reddit_extractor],
   ["imgur.com", imgur],
   ["i.imgur.com", imgur],
   ["pinterest.com", pinterest],

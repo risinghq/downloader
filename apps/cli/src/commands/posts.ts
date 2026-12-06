@@ -139,7 +139,7 @@ function names(flag: string, value: string): string[] {
 }
 
 // The posts --type and --author keep; every post when neither is given.
-export function post_filter(
+function post_filter(
   flags: Record<string, string | boolean | undefined>,
 ): (post: Post) => boolean {
   const kinds =
@@ -303,11 +303,11 @@ export async function run_posts(argv: string[]): Promise<number> {
   return code;
 }
 
-export const UNCOLLECTED = "uncollected";
+const UNCOLLECTED = "uncollected";
 
 // Groups saved posts by collection ID. A post in several collections appears
 // in each group; a post in none goes to UNCOLLECTED.
-export function group_by_collection(posts: Post[]): Map<string, Post[]> {
+function group_by_collection(posts: Post[]): Map<string, Post[]> {
   const groups = new Map<string, Post[]>();
   for (const post of posts) {
     const ids = post.collections?.length ? post.collections : [UNCOLLECTED];

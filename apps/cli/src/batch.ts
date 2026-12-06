@@ -14,7 +14,7 @@ import {
   saved_posts,
 } from "@totallynotdavid/downloader-shared";
 
-export type Failed = { url: string; code: string; message: string };
+type Failed = { url: string; code: string; message: string };
 
 export type Batch = { saved: Saved[]; failed: Failed[]; tried: number };
 
@@ -27,7 +27,7 @@ const STOPS_BATCH = new Set([
   "rate_limited",
 ]);
 
-export type BatchOptions = {
+type BatchOptions = {
   // The total when known, asked before each post, since a streamed source
   // learns it late.
   total: () => number | undefined;

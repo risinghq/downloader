@@ -41,5 +41,8 @@
     "test:coverage": "bun test tests/replay --coverage --coverage-reporter=lcov",
     "test:update": "bun test tests/replay --update-snapshots",
     "typecheck": "bun x tsc -p tsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "bunup": "^0.16.32"
   }
 }

@@ -62,7 +62,7 @@ type Timeline = { stories: Story[]; page_info: PageInfo | undefined };
 
 // An account is a page name, a numeric ID, or a profile URL such as
 // facebook.com/<name>/videos or facebook.com/profile.php?id=<id>.
-export function facebook_account(input: string): string {
+function facebook_account(input: string): string {
   let account = input;
   if (/^(https?:\/\/)?([a-z0-9-]+\.)?(facebook|fb)\.com\//i.test(input)) {
     const url = new URL(/^https?:/i.test(input) ? input : `https://${input}`);

@@ -1,7 +1,7 @@
 import { parseArgs } from "node:util";
 import { color } from "./output.ts";
 
-export type Flag = {
+type Flag = {
   name: string;
   short?: string;
   type: "boolean" | "string";
@@ -17,7 +17,7 @@ export type CommandSpec = {
   examples?: string[];
 };
 
-export const GLOBAL_FLAGS: Flag[] = [
+const GLOBAL_FLAGS: Flag[] = [
   { name: "json", type: "boolean", description: "Print one JSON result" },
   { name: "debug", type: "boolean", description: "Print debug output" },
   { name: "help", short: "h", type: "boolean", description: "Show help" },
@@ -34,7 +34,7 @@ export class UsageError extends Error {
   }
 }
 
-export type Parsed = {
+type Parsed = {
   flags: Record<string, string | boolean | undefined>;
   positionals: string[];
 };

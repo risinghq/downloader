@@ -11,7 +11,7 @@
   "scripts": {
     "check": "bun run lint && bun run --filter './packages/core' check && bun run --filter './packages/shared' check && bun run --filter './apps/cli' check",
     "fix": "oxlint --fix && oxfmt",
-    "lint": "oxlint && oxfmt --check",
+    "lint": "oxlint && oxfmt --check && fallow dead-code",
     "test": "bun run --filter './packages/*' --filter './apps/cli' test",
     "site": "bun run --filter './site' build",
     "site:deploy": "bun run --filter './site' deploy"
@@ -19,7 +19,7 @@
   "devDependencies": {
     "@types/bun": "^1.4.5",
     "@types/node": "^26.6.11",
-    "bunup": "^0.16.32",
+    "fallow": "^3.54.0",
     "typescript": "7.0.2"
   }
 }
