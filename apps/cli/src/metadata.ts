@@ -3,7 +3,7 @@ import { basename, join } from "node:path";
 import type { MediaResult } from "@totallynotdavid/downloader";
 import type { Saved } from "./fetch-media.ts";
 
-export const METADATA_FILE = "posts.jsonl";
+const METADATA_FILE = "posts.jsonl";
 
 // Appends one line per saved post to posts.jsonl in dir. The thumbnail is a
 // signed URL that expires and the title repeats the caption, so both are left

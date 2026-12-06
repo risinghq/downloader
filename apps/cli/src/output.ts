@@ -64,7 +64,7 @@ export function data(text: string) {
   process.stdout.write(`${text}\n`);
 }
 
-export type Spinner = {
+type Spinner = {
   text(text: string): void;
   stop(final?: string): void;
 };

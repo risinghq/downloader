@@ -19,12 +19,12 @@ export type Saved = {
 
 // Follows one file's download: the terminal draws a spinner, serve sends
 // events.
-export type FileWatch = {
+type FileWatch = {
   progress(received: number, total: number | undefined): void;
   done(result: DownloadResult): void;
 };
 
-export type Watch = (filename: string) => FileWatch;
+type Watch = (filename: string) => FileWatch;
 
 export async function resolve_url(
   url: string,

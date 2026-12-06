@@ -1,0 +1,17 @@
+{
+  "$schema": "https://raw.githubusercontent.com/fallow-rs/fallow/main/schema.json",
+  "entry": ["packages/core/bunup.config.ts"],
+  "ignoreBinaries": ["oxfmt", "oxlint"],
+  "rules": {
+    "unused-exports": "error",
+    "unused-files": "error",
+    "unused-dependencies": "error",
+    "unused-dev-dependencies": "error",
+    "unused-types": "error",
+    "unresolved-imports": "error",
+    "unlisted-dependencies": "error",
+    "unlisted-binaries": "error",
+    "circular-dependencies": "error",
+    "duplicate-exports": "error"
+  }
+}

@@ -89,7 +89,9 @@ to `master`. The deploy uses the organization secrets `CLOUDFLARE_API_TOKEN` and
 
 ## Code style
 
-oxlint enforces lint rules and oxfmt enforces formatting for every file. The
+oxlint enforces lint rules and oxfmt enforces formatting for every file.
+[fallow](https://docs.fallow.tools) fails the lint on an unused file, export or
+dependency and on a circular import; its rules live in `.fallowrc.json`. The
 rest is convention:
 
 - Internal functions and variables use `snake_case`. Types and error classes use
