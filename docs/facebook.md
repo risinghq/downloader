@@ -15,7 +15,7 @@ URLs. The tests cover these forms:
 - A video: `/watch/?v=<id>`
 
 ```typescript
-import { resolve } from "@totallynotdavid/downloader";
+import { resolve } from "@risinghq/downloader";
 
 const result = await resolve(
   "https://www.facebook.com/1551UNMSM/posts/1582271390604244",
@@ -33,7 +33,7 @@ address it lands on. A deleted or private post rejects with status 404.
 ## List an account's posts
 
 ```typescript
-import { listFacebookPosts } from "@totallynotdavid/downloader";
+import { listFacebookPosts } from "@risinghq/downloader";
 
 const first = await listFacebookPosts("1551UNMSM");
 for (const post of first.posts) {

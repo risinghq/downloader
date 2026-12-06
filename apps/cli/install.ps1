@@ -1,7 +1,7 @@
 # Installs downloader from a GitHub release: the standalone downloader.exe.
 #   DOWNLOADER_VERSION  release to install, such as 0.3.0 (default: newest)
 #   DOWNLOADER_BIN_DIR  directory to install into (default: %LOCALAPPDATA%\downloader)
-# Runs as `irm https://downloader.rising.sh/install.ps1 | iex`, so it is a
+# Runs as `irm https://opensource.rising.sh/downloader/install.ps1 | iex`, so it is a
 # function: `exit` would close the caller's terminal.
 
 function Install-Downloader {
@@ -9,7 +9,7 @@ function Install-Downloader {
   $ProgressPreference = 'SilentlyContinue'
   [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
-  $repo = 'totallynotdavid/downloader'
+  $repo = 'risinghq/downloader'
   $binDir = $env:DOWNLOADER_BIN_DIR
   if (-not $binDir) { $binDir = Join-Path $env:LOCALAPPDATA 'downloader' }
 

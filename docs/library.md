@@ -4,7 +4,7 @@
 them, and metadata for one public post. It does not download the media.
 
 ```typescript
-import { resolve } from "@totallynotdavid/downloader";
+import { resolve } from "@risinghq/downloader";
 
 const result = await resolve("https://www.instagram.com/p/DcepzLhTqxC/");
 console.log(result.meta.author, result.urls.length);
@@ -61,7 +61,7 @@ without a `Range` header or with a larger range.
 
 ```typescript
 import { writeFile } from "node:fs/promises";
-import { resolve } from "@totallynotdavid/downloader";
+import { resolve } from "@risinghq/downloader";
 
 const result = await resolve("https://www.instagram.com/p/DcepzLhTqxC/");
 

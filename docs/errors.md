@@ -52,7 +52,7 @@ import {
   NetworkError,
   ParseError,
   PlatformNotSupportedError,
-} from "@totallynotdavid/downloader";
+} from "@risinghq/downloader";
 
 try {
   await resolve(url);

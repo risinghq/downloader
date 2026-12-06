@@ -15,12 +15,12 @@ bun install --frozen-lockfile
 The repository is a Bun workspace. `apps/` holds what a user runs, `packages/`
 the code the apps share:
 
-- [`packages/core`](../packages/core) is the library,
-  `@totallynotdavid/downloader`. It has no runtime dependencies.
+- [`packages/core`](../packages/core) is the library, `@risinghq/downloader`. It
+  has no runtime dependencies.
 - [`packages/shared`](../packages/shared) holds the accounts, session, config,
   download and history code of the apps. It is private.
 - [`apps/cli`](../apps/cli) is the command line tool,
-  `@totallynotdavid/downloader-cli`. It is private: its build bundles it and the
+  `@risinghq/downloader-cli`. It is private: its build bundles it and the
   library into one Node script with no runtime dependencies, and its release
   attaches that as a package tarball, beside standalone binaries that
   `bun build --compile` makes. It depends on the library through `workspace:*`
@@ -50,10 +50,10 @@ creates a GitHub release for `apps/cli` with `downloader-cli.tgz`, a compressed
 binary for each target and a `SHA256SUMS` file.
 [`install.sh`](../apps/cli/install.sh) and
 [`install.ps1`](../apps/cli/install.ps1) install from those releases. The site
-serves both at `https://downloader.rising.sh`. The workflow also runs on every
-pull request to `master` and on manual runs. Those runs check both packages,
-pack them and compile the binaries as a tag would, and skip only the npm publish
-and the GitHub release.
+serves both at `https://opensource.rising.sh/downloader/`. The workflow also
+runs on every pull request to `master` and on manual runs. Those runs check both
+packages, pack them and compile the binaries as a tag would, and skip only the
+npm publish and the GitHub release.
 
 To release a package:
 
@@ -80,11 +80,11 @@ token. To set it up for a fork:
 
 ## Docs and site
 
-[`docs/`](../docs/readme.md) holds the manual. `bun run site` builds it with
-mdbook into `site/dist`, next to the two install scripts. The
+[`docs/`](../docs/README.md) holds the manual. `bun run site` builds it with
+folio into `site/dist/downloader`, next to the two install scripts. The
 [site workflow](workflows/site.yml) builds on every pull request that touches
-those files and deploys to `downloader.rising.sh` on a push to `master`. The
-deploy needs the repository secrets `CLOUDFLARE_API_TOKEN` and
+those files and deploys to `https://opensource.rising.sh/downloader/` on a push
+to `master`. The deploy uses the organization secrets `CLOUDFLARE_API_TOKEN` and
 `CLOUDFLARE_ACCOUNT_ID`.
 
 ## Code style
@@ -116,7 +116,7 @@ instagram: add account post listing
 
 ## Where to read next
 
-- [Manual](../docs/readme.md)
+- [Manual](../docs/README.md)
 - [Architecture](../docs/architecture.md)
 - [Writing an extractor](../docs/extractors.md)
 - [Tests and cassettes](../docs/testing.md)

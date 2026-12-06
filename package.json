@@ -4,7 +4,8 @@
   "workspaces": [
     "packages/core",
     "packages/shared",
-    "apps/cli"
+    "apps/cli",
+    "site"
   ],
   "type": "module",
   "scripts": {
@@ -12,8 +13,8 @@
     "fix": "oxlint --fix && oxfmt",
     "lint": "oxlint && oxfmt --check",
     "test": "bun run --filter './packages/*' --filter './apps/cli' test",
-    "site": "bun site/build.ts",
-    "site:deploy": "bun run site && bunx wrangler@4.171.0 deploy -c site/wrangler.jsonc"
+    "site": "bun run --filter './site' build",
+    "site:deploy": "bun run --filter './site' deploy"
   },
   "devDependencies": {
     "@types/bun": "^1.4.5",

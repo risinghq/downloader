@@ -1,4 +1,4 @@
-@totallynotdavid/downloader-cli 0.3.0 is out.
+@risinghq/downloader-cli 0.3.0 is out.
 
 This release comes the same day as 0.2.0. It changes how the tool is installed,
 not what it does.
@@ -16,9 +16,9 @@ anyway.
 With Bun or npm, install the tarball from its URL:
 
 ```sh
-bun add -g https://github.com/totallynotdavid/downloader/releases/download/downloader-cli-v0.3.0/downloader-cli.tgz
-npm install -g https://github.com/totallynotdavid/downloader/releases/download/downloader-cli-v0.3.0/downloader-cli.tgz
-bunx --package https://github.com/totallynotdavid/downloader/releases/download/downloader-cli-v0.3.0/downloader-cli.tgz downloader @natgeo
+bun add -g https://github.com/risinghq/downloader/releases/download/downloader-cli-v0.3.0/downloader-cli.tgz
+npm install -g https://github.com/risinghq/downloader/releases/download/downloader-cli-v0.3.0/downloader-cli.tgz
+bunx --package https://github.com/risinghq/downloader/releases/download/downloader-cli-v0.3.0/downloader-cli.tgz downloader @natgeo
 ```
 
 The binaries and their asset names are unchanged.
@@ -32,7 +32,7 @@ None known.
 Run the install script again to move from the binary to the Node script:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/totallynotdavid/downloader/master/packages/cli/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/risinghq/downloader/master/packages/cli/install.sh | sh
 ```
 
-Report problems at https://github.com/totallynotdavid/downloader/issues.
+Report problems at https://github.com/risinghq/downloader/issues.

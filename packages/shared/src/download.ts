@@ -1,6 +1,6 @@
 import { access, mkdir, open, rename, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
-import { NetworkError } from "@totallynotdavid/downloader";
+import { NetworkError } from "@risinghq/downloader";
 
 export type DownloadResult = {
   path: string;

@@ -4,11 +4,11 @@ import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import * as core from "@totallynotdavid/downloader";
+import * as core from "@risinghq/downloader";
 
 // The session check is the one network call; it accepts a session whose
 // sessionid starts with "good".
-mock.module("@totallynotdavid/downloader", () => ({
+mock.module("@risinghq/downloader", () => ({
   ...core,
   getInstagramViewer: async ({
     cookies,

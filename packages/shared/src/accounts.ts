@@ -4,7 +4,7 @@ import {
   listInstagramSaved,
   type ListPostsOptions,
   type PostPage,
-} from "@totallynotdavid/downloader";
+} from "@risinghq/downloader";
 
 export type Account = {
   platform: "instagram" | "facebook";

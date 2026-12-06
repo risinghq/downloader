@@ -75,8 +75,6 @@ function base64(text: string): string {
   return Buffer.from(text).toString("base64");
 }
 
-// TikTok answers a first visit with a proof-of-work page: find n such that
-// sha256(a + n) is the given digest, then send the answer back as a cookie.
 function solve_challenge(html: string, jar: Jar): boolean {
   const name = class_of(html, "wci");
   const encoded = class_of(html, "cs");

@@ -1,5 +1,5 @@
 {
-  "name": "@totallynotdavid/downloader",
+  "name": "@risinghq/downloader",
   "version": "1.3.0",
   "description": "Get direct download URLs from YouTube, Instagram, TikTok, X, and more.",
   "keywords": [
@@ -12,15 +12,15 @@
     "tiktok",
     "twitter"
   ],
-  "homepage": "https://github.com/totallynotdavid/downloader/tree/master/packages/core#readme",
+  "homepage": "https://github.com/risinghq/downloader/tree/master/packages/core#readme",
   "bugs": {
-    "url": "https://github.com/totallynotdavid/downloader/issues"
+    "url": "https://github.com/risinghq/downloader/issues"
   },
   "license": "MIT",
   "author": "David Duran <dadch1404@gmail.com>",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/totallynotdavid/downloader.git",
+    "url": "git+https://github.com/risinghq/downloader.git",
     "directory": "packages/core"
   },
   "files": [

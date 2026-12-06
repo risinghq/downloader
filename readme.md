@@ -6,10 +6,11 @@ account and pick its posts. Public posts need no login. It runs on Linux, macOS
 and Windows.
 
 ```sh
-curl -fsSL https://downloader.rising.sh/install.sh | sh
+curl -fsSL https://opensource.rising.sh/downloader/install.sh | sh
 ```
 
-On Windows, in PowerShell: `irm https://downloader.rising.sh/install.ps1 | iex`
+On Windows, in PowerShell:
+`irm https://opensource.rising.sh/downloader/install.ps1 | iex`
 
 ```sh
 downloader https://www.instagram.com/p/Df147tCiAyB/
@@ -28,11 +29,12 @@ downloader https://www.instagram.com/p/Df147tCiAyB/
   file.
 - Print JSON for scripts with `--json`.
 - Resolve posts from your own code with the
-  [`@totallynotdavid/downloader`](packages/core#readme) library.
+  [`@risinghq/downloader`](packages/core#readme) library.
 - Drive the command from a desktop app: [`apps/windows`](apps/windows#readme) is
   a native Windows app.
 
-The [manual](docs/readme.md) is also at <https://downloader.rising.sh>.
+The [manual](docs/README.md) is also at
+<https://opensource.rising.sh/downloader/>.
 [Contributing](.github/CONTRIBUTING.md) covers setup, checks and releases.
 
 ## License

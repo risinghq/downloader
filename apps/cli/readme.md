@@ -1,4 +1,4 @@
-# @totallynotdavid/downloader-cli
+# @risinghq/downloader-cli
 
 `downloader` saves the media of a public post from Instagram, TikTok, YouTube,
 X, Reddit, Facebook, Pinterest or Imgur to the current directory. Pass `@user`
@@ -7,10 +7,11 @@ or a Facebook page URL to pick posts from an account, or your own
 no login.
 
 ```sh
-curl -fsSL https://downloader.rising.sh/install.sh | sh
+curl -fsSL https://opensource.rising.sh/downloader/install.sh | sh
 ```
 
-On Windows, in PowerShell: `irm https://downloader.rising.sh/install.ps1 | iex`
+On Windows, in PowerShell:
+`irm https://opensource.rising.sh/downloader/install.ps1 | iex`
 
 ```sh
 downloader https://www.instagram.com/p/Df147tCiAyB/
@@ -29,9 +30,9 @@ downloader https://www.instagram.com/p/Df147tCiAyB/
   private accounts and blocked networks.
 - `--json` prints one result envelope on stdout for scripts.
 
-The [manual](https://downloader.rising.sh) covers every command.
+The [manual](https://opensource.rising.sh/downloader/) covers every command.
 `downloader --help` and `downloader <command> --help` list every flag.
-[Contributing](https://github.com/totallynotdavid/downloader/blob/master/.github/CONTRIBUTING.md)
+[Contributing](https://github.com/risinghq/downloader/blob/master/.github/CONTRIBUTING.md)
 covers setup and checks.
 
 ## License

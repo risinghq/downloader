@@ -2,7 +2,7 @@ import { resolve as resolve_path } from "node:path";
 import { createInterface } from "node:readline";
 import { type CommandSpec, parse, UsageError } from "../args.ts";
 import { report, save_batch } from "../batch.ts";
-import { saved_posts } from "@totallynotdavid/downloader-shared";
+import { saved_posts } from "@risinghq/downloader-shared";
 import { already_saved, resolve_url, save_media } from "../fetch-media.ts";
 import { record_metadata } from "../metadata.ts";
 import { json_ok, spin } from "../output.ts";

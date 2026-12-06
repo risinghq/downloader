@@ -7,13 +7,9 @@ import {
 import { route } from "../router.ts";
 import type { MediaItem, MediaResult, ResolveOptions } from "../types.ts";
 
-// Anonymous requests to www.reddit.com and its .json API end on a login wall
-// or a script challenge. embed.reddit.com still serves the post as HTML.
 const EMBED_ORIGIN = "https://embed.reddit.com";
 
-// The embed page needs a subreddit in its path but serves any post under any
-// name; with the wrong one it omits the post body and names the real
-// permalink in canonical-url-updater.
+// Any name serves the embed page, but the wrong one omits the post body.
 const PLACEHOLDER_SUBREDDIT = "u";
 
 const IMAGE_EXTENSION_REGEX = /\.(jpe?g|png|gif|webp)$/i;

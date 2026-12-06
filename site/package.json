@@ -1,0 +1,25 @@
+{
+  "name": "downloader-site",
+  "version": "0.0.0",
+  "private": true,
+  "homepage": "https://opensource.rising.sh/downloader/",
+  "type": "module",
+  "scripts": {
+    "build": "bun build.ts",
+    "dev": "folio dev",
+    "deploy": "wrangler deploy -c wrangler.jsonc"
+  },
+  "devDependencies": {
+    "@risinghq/folio": "^0.4.0",
+    "wrangler": "^4.171.0"
+  },
+  "folio": {
+    "title": "downloader",
+    "description": "Save the photos and videos of public posts from Instagram, TikTok, YouTube, X, Reddit, Facebook, Pinterest and Imgur.",
+    "docs": "../docs",
+    "docsPath": "docs",
+    "npm": "@risinghq/downloader",
+    "repository": "https://github.com/risinghq/downloader",
+    "branch": "master"
+  }
+}

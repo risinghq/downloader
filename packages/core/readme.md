@@ -1,18 +1,18 @@
-# @totallynotdavid/downloader
+# @risinghq/downloader
 
-`@totallynotdavid/downloader` is a TypeScript library for applications that need
-direct media URLs from public social posts. Pass a post URL to `resolve`, then
-fetch the returned media with the returned headers. The library parses public
+`@risinghq/downloader` is a TypeScript library for applications that need direct
+media URLs from public social posts. Pass a post URL to `resolve`, then fetch
+the returned media with the returned headers. The library parses public
 responses; it does not download files or run a browser. For Instagram it can use
 a session you pass in, but it never logs in itself.
 
 ```sh
-npm install @totallynotdavid/downloader
+npm install @risinghq/downloader
 ```
 
 ```typescript
 import { writeFile } from "node:fs/promises";
-import { resolve } from "@totallynotdavid/downloader";
+import { resolve } from "@risinghq/downloader";
 
 const result = await resolve("https://www.instagram.com/p/DcepzLhTqxC/");
 
@@ -35,10 +35,10 @@ the media host. `result.meta` contains the post metadata.
 - Throws typed errors for blocks, missing posts and parse failures.
 - Has no runtime dependencies.
 
-The [manual](https://downloader.rising.sh/library.html) covers the result,
-options, URL forms and errors. To download from the terminal, use the
-[command line tool](https://github.com/totallynotdavid/downloader#readme).
-[Contributing](https://github.com/totallynotdavid/downloader/blob/master/.github/CONTRIBUTING.md)
+The [manual](https://opensource.rising.sh/downloader/docs/library) covers the
+result, options, URL forms and errors. To download from the terminal, use the
+[command line tool](https://github.com/risinghq/downloader#readme).
+[Contributing](https://github.com/risinghq/downloader/blob/master/.github/CONTRIBUTING.md)
 covers setup and checks.
 
 ## License

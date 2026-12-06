@@ -18,8 +18,10 @@
 9. [Facebook](./facebook.md) explains post resolution and page listing.
 10. [Errors](./errors.md) explains the exported error classes and their fields.
 11. [Writing an extractor](./extractors.md) explains how to add a platform.
-12. [Tests and cassettes](./testing.md) explains replay, recording and
+12. [How each site serves media](./sites.md) lists the site behavior the
+    extractors depend on.
+13. [Tests and cassettes](./testing.md) explains replay, recording and
     snapshots.
-13. [Live eval](./eval.md) explains fixture output and live checks.
-14. [Architecture](./architecture.md) maps the library's source modules and
+14. [Live eval](./eval.md) explains fixture output and live checks.
+15. [Architecture](./architecture.md) maps the library's source modules and
     request path.

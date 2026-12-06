@@ -1,4 +1,4 @@
-import { BlockedError } from "@totallynotdavid/downloader";
+import { BlockedError } from "@risinghq/downloader";
 import { read_auth } from "./config.ts";
 import { debug } from "./log.ts";
 

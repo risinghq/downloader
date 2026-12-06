@@ -1,5 +1,5 @@
 {
-  "name": "@totallynotdavid/downloader-cli",
+  "name": "@risinghq/downloader-cli",
   "version": "0.3.0",
   "private": true,
   "description": "Download media from Instagram, TikTok, YouTube, X and more from the terminal.",
@@ -10,15 +10,15 @@
     "tiktok",
     "youtube"
   ],
-  "homepage": "https://github.com/totallynotdavid/downloader/tree/master/apps/cli#readme",
+  "homepage": "https://github.com/risinghq/downloader/tree/master/apps/cli#readme",
   "bugs": {
-    "url": "https://github.com/totallynotdavid/downloader/issues"
+    "url": "https://github.com/risinghq/downloader/issues"
   },
   "license": "MIT",
   "author": "David Duran <dadch1404@gmail.com>",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/totallynotdavid/downloader.git",
+    "url": "git+https://github.com/risinghq/downloader.git",
     "directory": "apps/cli"
   },
   "bin": {
@@ -39,8 +39,8 @@
   },
   "devDependencies": {
     "@inquirer/prompts": "^8.8.1",
-    "@totallynotdavid/downloader": "workspace:*",
-    "@totallynotdavid/downloader-shared": "workspace:*",
+    "@risinghq/downloader": "workspace:*",
+    "@risinghq/downloader-shared": "workspace:*",
     "yocto-spinner": "^1.2.2"
   },
   "engines": {
