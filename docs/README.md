@@ -28,8 +28,7 @@
 - [Writing an extractor](./extractors.md) explains how to add a platform.
 - [How each site serves media](./sites.md) lists the site behavior the
   extractors depend on.
-- [Tests and cassettes](./testing.md) explains replay, recording and
-  snapshots.
+- [Tests and cassettes](./testing.md) explains replay, recording and snapshots.
 - [Live eval](./eval.md) explains fixture output and live checks.
 - [Architecture](./architecture.md) maps the library's source modules and
   request path.
