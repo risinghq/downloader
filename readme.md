@@ -29,7 +29,7 @@ downloader https://www.instagram.com/p/Df147tCiAyB/
   file.
 - Print JSON for scripts with `--json`.
 - Resolve posts from your own code with the
-  [`@risinghq/downloader`](packages/core#readme) library.
+  [`@totallynotdavid/downloader`](packages/core#readme) library.
 - Drive the command from a desktop app: [`apps/windows`](apps/windows#readme) is
   a native Windows app.
 

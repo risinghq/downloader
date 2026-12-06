@@ -4,7 +4,7 @@ import {
   on_debug,
   read_config,
   write_config,
-} from "@risinghq/downloader-shared";
+} from "@totallynotdavid/downloader-shared";
 import { type CommandSpec, closest, help, UsageError } from "./args.ts";
 import {
   login_spec,

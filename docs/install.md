@@ -50,5 +50,5 @@ turns it off.
 To resolve posts from your own code, install the [library](library.md) instead:
 
 ```sh
-npm install @risinghq/downloader
+npm install @totallynotdavid/downloader
 ```

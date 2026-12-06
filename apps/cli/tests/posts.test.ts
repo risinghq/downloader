@@ -3,7 +3,7 @@ import { mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Readable } from "node:stream";
-import * as core from "@risinghq/downloader";
+import * as core from "@totallynotdavid/downloader";
 
 const server = Bun.serve({
   port: 0,
@@ -26,7 +26,7 @@ let listing: (options: core.ListPostsOptions) => Promise<core.PostPage>;
 // Listing and resolving append here in call order.
 let events: string[] = [];
 
-mock.module("@risinghq/downloader", () => ({
+mock.module("@totallynotdavid/downloader", () => ({
   ...core,
   listInstagramPosts: (_: string, options: core.ListPostsOptions) => {
     events.push(`page ${options.cursor ?? "first"}`);

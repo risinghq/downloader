@@ -1,4 +1,4 @@
-import type { Post } from "@risinghq/downloader";
+import type { Post } from "@totallynotdavid/downloader";
 import { describe } from "./errors.ts";
 import { record_metadata } from "./metadata.ts";
 import {
@@ -12,7 +12,7 @@ import {
   type Cookies,
   history_key,
   saved_posts,
-} from "@risinghq/downloader-shared";
+} from "@totallynotdavid/downloader-shared";
 
 export type Failed = { url: string; code: string; message: string };
 
