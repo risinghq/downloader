@@ -97,6 +97,18 @@ downloader https://www.instagram.com/<you>/saved/<name>/<id>/ --all -o trips
 A named collection lists only its posts. Open the collection on the Saved page
 in the browser and copy its URL: the URL ends in the collection's ID.
 
+```sh
+downloader https://www.instagram.com/<you>/saved/ --by-collection -o saved
+```
+
+`--by-collection` lists every saved post, then saves each into its own folder:
+`saved/collection-<id>/` for each collection and `saved/uncollected/` for posts
+in none. A post in two collections is saved in both folders. Instagram's feeds
+give collection IDs and no names, so a folder carries the ID. Run the command
+again to resume: files already in a folder are skipped. `--by-collection` takes
+no `--all`, `--limit`, `--pick` or `--list`, and it works only on the saved
+target. `--type`, `--author` and `--metadata` apply.
+
 ## Keep post metadata
 
 ```sh

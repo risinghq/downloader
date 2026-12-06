@@ -61,6 +61,7 @@ type Post = {
   likes?: number;
   comments?: number;
   views?: number;
+  collections?: string[];
   resolved?: MediaResult;
 };
 
@@ -89,7 +90,9 @@ belong to another account. `caption` is absent when the post has no caption.
 when the listing returns them; `views` is the play count. `resolved` is the
 `MediaResult` that `resolve(url)` would return, set when the listing already
 holds the full media, so a caller can download the post without resolving it
-again.
+again. `collections` is set by the saved listing only: the IDs of the
+collections that hold the post, empty when it is in none. Instagram's feeds give
+the IDs and no collection names.
 
 ### Detail
 

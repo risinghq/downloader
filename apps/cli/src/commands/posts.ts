@@ -1,4 +1,4 @@
-import { resolve as resolve_path } from "node:path";
+import { join as join_path, resolve as resolve_path } from "node:path";
 import { checkbox } from "@inquirer/prompts";
 import type { Post } from "@totallynotdavid/downloader";
 import {
@@ -7,7 +7,7 @@ import {
   Pager,
 } from "@totallynotdavid/downloader-shared";
 import { type CommandSpec, parse, UsageError } from "../args.ts";
-import { report, save_batch } from "../batch.ts";
+import { type Batch, report, save_batch } from "../batch.ts";
 import { color, data, interactive, json_ok, log, spin } from "../output.ts";
 import { METADATA_FLAG, OUT_FLAG } from "./get.ts";
 
@@ -49,6 +49,12 @@ export const posts_spec: CommandSpec = {
       arg: "users",
       description: "Keep only posts by these accounts (a,b)",
     },
+    {
+      name: "by-collection",
+      type: "boolean",
+      description:
+        "Download all your saved posts, one folder per collection (saved URL only)",
+    },
   ],
   examples: [
     "downloader @natgeo",
@@ -56,6 +62,7 @@ export const posts_spec: CommandSpec = {
     "downloader @natgeo --list",
     "downloader @natgeo --pick 1,4-6",
     "downloader https://www.instagram.com/<you>/saved/ --all --type video",
+    "downloader https://www.instagram.com/<you>/saved/ --by-collection -o saved",
     "downloader https://www.facebook.com/natgeo --limit 5",
   ],
 };
@@ -264,9 +271,12 @@ export async function run_posts(argv: string[]): Promise<number> {
       "Give exactly one account, such as @natgeo or https://www.facebook.com/natgeo",
     );
   }
-  const choice = selection(flags);
   const dir = resolve_path(String(flags["out"] ?? "."));
   const pager = new Pager(target, post_filter(flags));
+  if (flags["by-collection"]) {
+    return run_by_collection(target, pager, dir, flags);
+  }
+  const choice = selection(flags);
 
   const spinner = spin(`Loading posts from ${target.name}`);
   await pager.more().finally(() => spinner.stop());
@@ -289,6 +299,79 @@ export async function run_posts(argv: string[]): Promise<number> {
   const code = report(batch, dir);
   if (flags["json"]) {
     json_ok(batch.saved, { ...envelope(target), failed: batch.failed });
+  }
+  return code;
+}
+
+export const UNCOLLECTED = "uncollected";
+
+// Groups saved posts by collection ID. A post in several collections appears
+// in each group; a post in none goes to UNCOLLECTED.
+export function group_by_collection(posts: Post[]): Map<string, Post[]> {
+  const groups = new Map<string, Post[]>();
+  for (const post of posts) {
+    const ids = post.collections?.length ? post.collections : [UNCOLLECTED];
+    for (const id of ids) groups.set(id, [...(groups.get(id) ?? []), post]);
+  }
+  return groups;
+}
+
+// Saves every saved post into dir/collection-<id>/. Instagram's feeds name
+// collections only by ID, so the folder carries the ID.
+async function run_by_collection(
+  target: Account,
+  pager: Pager,
+  dir: string,
+  flags: Record<string, string | boolean | undefined>,
+): Promise<number> {
+  if (!target.private) {
+    throw new UsageError(
+      "--by-collection needs your saved posts, such as https://www.instagram.com/<you>/saved/",
+    );
+  }
+  const clash = ["all", "limit", "pick", "list"].find(
+    (name) => flags[name] !== undefined,
+  );
+  if (clash) {
+    throw new UsageError(
+      `--by-collection and --${clash} cannot be used together`,
+    );
+  }
+
+  const spinner = spin(`Loading posts from ${target.name}`);
+  while (!pager.done) await pager.more();
+  spinner.stop();
+
+  const saved: Batch["saved"] = [];
+  const failed: Batch["failed"] = [];
+  let tried = 0;
+  const groups = group_by_collection(pager.posts);
+  for (const [id, posts] of groups) {
+    const folder = id === UNCOLLECTED ? id : `collection-${id}`;
+    log(color.bold(`${folder}: ${posts.length} posts`));
+    const batch = await save_batch(posts, join_path(dir, folder), {
+      total: () => posts.length,
+      cookies: () => pager.cookies,
+      metadata: Boolean(flags["metadata"]),
+    });
+    saved.push(...batch.saved);
+    failed.push(...batch.failed);
+    tried += batch.tried;
+  }
+  if (tried === 0) {
+    log("No posts selected.");
+    if (flags["json"]) json_ok([], envelope(target));
+    return 0;
+  }
+  const code = report({ saved, failed, tried }, dir);
+  if (flags["json"]) {
+    json_ok(saved, {
+      ...envelope(target),
+      failed,
+      collections: Object.fromEntries(
+        [...groups].map(([id, posts]) => [id, posts.length]),
+      ),
+    });
   }
   return code;
 }

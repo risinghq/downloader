@@ -1,5 +1,5 @@
 import { BlockedError, NetworkError, ParseError } from "../errors.ts";
-import type { ListPostsOptions, PostPage } from "../types.ts";
+import type { ListPostsOptions, Post, PostPage } from "../types.ts";
 import { type MediaNode, media_items, node_result } from "./instagram.ts";
 import { set_detail, to_post, USERNAME_REGEX } from "./instagram-posts.ts";
 import {
@@ -29,6 +29,15 @@ async function check_owner(
       `Saved posts of @${handle} are visible only to that account; the session is @${viewer.username}`,
       401,
     );
+  }
+}
+
+function to_post_or_undefined(node: MediaNode): Post | undefined {
+  try {
+    return to_post(node);
+  } catch (e) {
+    if (e instanceof ParseError) return undefined;
+    throw e;
   }
 }
 
@@ -73,16 +82,19 @@ export async function listInstagramSaved(
     throw new ParseError("Unexpected saved posts response shape", "instagram");
   }
 
-  const nodes = feed.items
-    .map((item) => item.media)
-    .filter((node): node is MediaNode => Boolean(node));
-  const posts = nodes.map((node) => {
-    const post = to_post(node);
+  const posts = feed.items.flatMap((item) => {
+    const node = item.media;
+    if (!node) return [];
+    // A saved post whose author or media was removed arrives without them.
+    // It stays out of the listing, so one dead post does not end the page.
+    const post = to_post_or_undefined(node);
+    if (!post) return [];
     if (media_items(node, post.shortcode).length) {
       post.resolved = node_result(node, post.shortcode);
     }
     if (options.detail) set_detail(post, node);
-    return post;
+    post.collections = (node.saved_collection_ids ?? []).map(String);
+    return [post];
   });
 
   const page: PostPage = { posts };

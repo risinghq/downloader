@@ -52,6 +52,8 @@ export type Post = {
   likes?: number;
   comments?: number;
   views?: number;
+  // The collections a saved post belongs to, by ID. Only saved listings set it.
+  collections?: string[];
   // What resolve(url) would return, when the listing already holds it.
   resolved?: MediaResult;
 };

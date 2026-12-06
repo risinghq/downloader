@@ -15,6 +15,7 @@ export interface MediaNode {
   media_type?: number;
   product_type?: string;
   taken_at?: number | null;
+  saved_collection_ids?: Array<string | number>;
   like_count?: number;
   comment_count?: number;
   play_count?: number;
