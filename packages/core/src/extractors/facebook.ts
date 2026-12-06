@@ -146,8 +146,7 @@ async function page_html(
   return (await fetch_page(url, options)).text();
 }
 
-// The progressive MP4 carries video and sound in one file; the DASH streams on
-// the same page are split and would need a merge.
+// Takes the progressive MP4, not the split DASH streams.
 function video_result(html: string, url: string): MediaResult {
   const id = json_string(html, "video_id") || Date.now();
   return {
@@ -214,8 +213,6 @@ async function linked_item(
   return item;
 }
 
-// A post page embeds at most five of a carousel's items. Its media set page
-// names every item, at a lower resolution than each item's own page.
 async function media_set(
   token: string,
   options: ResolveOptions,

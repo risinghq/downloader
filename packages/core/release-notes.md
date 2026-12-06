@@ -1,4 +1,4 @@
-@totallynotdavid/downloader 1.3.0 is out.
+@risinghq/downloader 1.3.0 is out.
 
 This is an additive release: Instagram requests can now carry a session, and
 four extractor fixes land with it. Code written for 1.2.0 runs unchanged.
@@ -39,7 +39,6 @@ session, or use a residential proxy as `docs/instagram.md` explains.
 
 ## What to do
 
-Upgrade with `npm install @totallynotdavid/downloader@1.3.0`. No code changes
-are needed. Treat a `sessionid` as a password: anyone who holds it can act as
-the account. Report problems at
-https://github.com/totallynotdavid/downloader/issues.
+Upgrade with `npm install @risinghq/downloader@1.3.0`. No code changes are
+needed. Treat a `sessionid` as a password: anyone who holds it can act as the
+account. Report problems at https://github.com/risinghq/downloader/issues.

@@ -1,11 +1,13 @@
 import pkg from "../package.json" with { type: "json" };
-import { read_config, write_config } from "@totallynotdavid/downloader-shared";
+import { read_config, write_config } from "@risinghq/downloader-shared";
 import { color, debug, log } from "./output.ts";
 
 const RELEASES =
-  "https://api.github.com/repos/totallynotdavid/downloader/releases?per_page=50";
-const INSTALL = "curl -fsSL https://downloader.rising.sh/install.sh | sh";
-const INSTALL_WINDOWS = "irm https://downloader.rising.sh/install.ps1 | iex";
+  "https://api.github.com/repos/risinghq/downloader/releases?per_page=50";
+const INSTALL =
+  "curl -fsSL https://opensource.rising.sh/downloader/install.sh | sh";
+const INSTALL_WINDOWS =
+  "irm https://opensource.rising.sh/downloader/install.ps1 | iex";
 const TAG = /^downloader-cli-v(\d+)\.(\d+)\.(\d+)$/;
 const CHECK_EVERY_MS = 24 * 60 * 60 * 1000;
 // The check runs beside the command and a slow network must not hold the
@@ -26,8 +28,7 @@ function newer(a: Version, b: Version): boolean {
   return false;
 }
 
-// The repository releases two packages, so GitHub's "latest" release may be
-// the library's. The newest CLI release is the highest downloader-cli tag.
+// GitHub's "latest" release may be the library's, so pick a downloader-cli tag.
 async function latest_release(): Promise<string | undefined> {
   const res = await fetch(RELEASES, {
     headers: { accept: "application/vnd.github+json" },

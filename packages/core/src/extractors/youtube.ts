@@ -15,9 +15,7 @@ type Client = {
   };
 };
 
-// Both clients get direct URLs that need no signature decipher and no PO
-// token. ANDROID and IOS now serve SABR-only formats, or adaptive URLs that
-// stop after about 60 seconds without a PO token.
+// These clients get direct URLs with no signature decipher and no PO token.
 const IOS_PRODUCER: Client = {
   id: "92",
   context: {

@@ -10,6 +10,7 @@ on:
       - "site/**"
       - "apps/cli/install.sh"
       - "apps/cli/install.ps1"
+      - "bun.lock"
       - ".github/workflows/site.yml"
   pull_request:
     branches:
@@ -19,6 +20,7 @@ on:
       - "site/**"
       - "apps/cli/install.sh"
       - "apps/cli/install.ps1"
+      - "bun.lock"
       - ".github/workflows/site.yml"
 
 permissions:
@@ -29,21 +31,27 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  build:
+  site:
+    name: Site
     runs-on: ubuntu-latest
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
 
       - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
 
+      - run: bun install --frozen-lockfile
+
       - run: bun run site
 
-      - name: Deploy
-        if: github.event_name != 'pull_request'
-        run: bunx wrangler@4.171.0 deploy -c site/wrangler.jsonc
+      # The org secrets reach this public repository. A pull request only
+      # builds, so a change that breaks the site fails before it merges.
+      - name: Deploy to opensource.rising.sh/downloader
+        if: ${{ github.event_name != 'pull_request' }}
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: bun run site:deploy

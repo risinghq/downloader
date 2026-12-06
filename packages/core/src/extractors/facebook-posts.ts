@@ -20,8 +20,7 @@ const CURSOR_REGEX = /^(\d+):(.+)$/;
 const REQUESTS_PER_PAGE = 4;
 const STORIES_PER_REQUEST = 3;
 
-// ProfileCometTimelineFeedRefetchQuery answers without cookies, lsd or
-// fb_dtsg. Relay rejects the request unless every provider below is set.
+// Relay rejects the request unless every provider below is set.
 const TIMELINE_DOC_ID = "28713527268321360";
 const RELAY_PROVIDERS: Record<string, boolean | string | number> = {
   __relay_internal__pv__GHLShouldChangeAdIdFieldNamerelayprovider: true,
@@ -105,9 +104,7 @@ async function user_id(
   throw new NetworkError(`Facebook account not found: ${account}`, 404);
 }
 
-// The reply streams one JSON document per line. The first holds the first
-// story, each "$stream$" line one more, and the last line the page info.
-// Deferred lines patch fields deeper in a story and are not needed.
+// The reply is one JSON document per line. Deferred lines are skipped.
 function parse_timeline(text: string): Timeline {
   const stories: Story[] = [];
   let page_info: PageInfo | undefined;

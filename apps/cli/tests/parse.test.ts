@@ -1,10 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { closest, UsageError } from "../src/args.ts";
 import { parse_pick } from "../src/commands/posts.ts";
-import {
-  parse_cookies,
-  parse_sessionid,
-} from "@totallynotdavid/downloader-shared";
+import { parse_cookies, parse_sessionid } from "@risinghq/downloader-shared";
 
 describe("parse_pick", () => {
   test("reads numbers and ranges, sorted and unique", () => {

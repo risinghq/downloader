@@ -1,5 +1,5 @@
 import { isAbsolute } from "node:path";
-import type { Post } from "@totallynotdavid/downloader";
+import type { Post } from "@risinghq/downloader";
 import {
   account,
   type Cookies,
@@ -11,7 +11,7 @@ import {
   save_session,
   saved_posts,
   saved_username,
-} from "@totallynotdavid/downloader-shared";
+} from "@risinghq/downloader-shared";
 import { UsageError } from "../args.ts";
 import { check_session } from "../commands/auth.ts";
 import { CliError } from "../errors.ts";

@@ -7,7 +7,7 @@
 #   DOWNLOADER_BINARY   set to 1 to install the binary even when Node is present
 set -eu
 
-repo=totallynotdavid/downloader
+repo=risinghq/downloader
 bin_dir=${DOWNLOADER_BIN_DIR:-"$HOME/.local/bin"}
 
 fail() {

@@ -1,4 +1,4 @@
-import { BlockedError, type Post } from "@totallynotdavid/downloader";
+import { BlockedError, type Post } from "@risinghq/downloader";
 import type { Account } from "./accounts.ts";
 import { debug } from "./log.ts";
 import {

@@ -3,15 +3,14 @@ import {
   NetworkError,
   ParseError,
   PlatformNotSupportedError,
-} from "@totallynotdavid/downloader";
+} from "@risinghq/downloader";
 import {
   NoSessionError,
   SessionRefusedError,
-} from "@totallynotdavid/downloader-shared";
+} from "@risinghq/downloader-shared";
 import { UsageError } from "./args.ts";
 
-export const ISSUES_URL =
-  "https://github.com/totallynotdavid/downloader/issues";
+export const ISSUES_URL = "https://github.com/risinghq/downloader/issues";
 
 export type Failure = {
   code: string;
