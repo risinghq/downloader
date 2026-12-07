@@ -48,7 +48,8 @@ mock.module("@totallynotdavid/downloader", () => ({
     return listing(options);
   },
   resolve: async (url: string): Promise<core.MediaResult> => {
-    const shortcode = url.split("/").at(-2);
+    const shortcode =
+      new URL(url).searchParams.get("v") ?? url.split("/").at(-2);
     events.push(`resolve ${shortcode}`);
     if (shortcode === "b")
       throw new core.ParseError("no media in b", "instagram");
@@ -340,6 +341,30 @@ describe("downloader <facebook page URL>", () => {
       platform: "facebook",
       more: false,
     });
+  });
+
+  test("each video of a page saves its own file", async () => {
+    listing = async () => ({
+      posts: ["111", "222"].map((id) => ({
+        ...(posts[0] as core.Post),
+        shortcode: id,
+        url: `https://www.facebook.com/watch/?v=${id}`,
+        type: "video" as const,
+      })),
+    });
+    const { code, envelope } = await run(
+      "https://www.facebook.com/natgeo",
+      "--all",
+      "-o",
+      out,
+    );
+    expect(code).toBe(0);
+    expect((await readdir(out)).toSorted()).toEqual(["111.jpg", "222.jpg"]);
+    expect(
+      envelope.data.map((s: { files: Array<{ path: string }> }) =>
+        s.files[0]?.path.split("/").pop(),
+      ),
+    ).toEqual(["111.jpg", "222.jpg"]);
   });
 
   test("a block does not switch to the Instagram session", async () => {
