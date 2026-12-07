@@ -10,13 +10,29 @@ export type Saved = {
 
 const FILE = "history.jsonl";
 
+// Query parameters a share adds for tracking; none ever names the post, so
+// keeping one could only split a post's spellings, and dropping it can never
+// merge two posts.
+const TRACKER =
+  /^(?:_ga|_gl|_hsenc|_hsmi|dclid|eid|fb_source|fbclid|feature|gbraid|gclid|igsh|igshid|li_fat_id|mc_cid|mc_eid|mibextid|msclkid|oly_anon_id|oly_enc_id|ref|ref_src|ref_url|refid|si|spm|twclid|vero_id|wbraid|wickedid|__cft__.*|__tn__.*|utm.*)$/i;
+
 // One post has many URL spellings: a tracking query, a trailing slash, the
-// www host. The key drops them so a post pasted twice matches.
+// www host. The key drops those but keeps every parameter that could name
+// the post — watch?v=, photo?fbid=, permalink.php?story_fbid= — so two posts
+// never share a key.
 export function history_key(url: string): string {
   try {
     const u = new URL(url);
     const host = u.hostname.toLowerCase().replace(/^(www|m)\./, "");
-    return `${host}${u.pathname.replace(/\/+$/, "")}`;
+    const path = u.pathname.replace(/\/+$/, "");
+    const query = new URLSearchParams(
+      [...u.searchParams]
+        .filter(([name]) => !TRACKER.test(name))
+        .toSorted(
+          ([an, av], [bn, bv]) => an.localeCompare(bn) || av.localeCompare(bv),
+        ),
+    ).toString();
+    return `${host}${path}${query ? `?${query}` : ""}`;
   } catch {
     return url;
   }
