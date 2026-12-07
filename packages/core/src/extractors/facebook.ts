@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { http_get } from "../http.ts";
 import { NetworkError, ParseError } from "../errors.ts";
 import type { MediaItem, MediaResult, ResolveOptions } from "../types.ts";
@@ -146,9 +147,15 @@ async function page_html(
   return (await fetch_page(url, options)).text();
 }
 
+// A page that names no id still gets one from its own media URL, so two
+// items fetched at once can never share a filename.
+function fallback_id(url: string): string {
+  return createHash("sha256").update(url).digest("hex").slice(0, 16);
+}
+
 // Takes the progressive MP4, not the split DASH streams.
 function video_result(html: string, url: string): MediaResult {
-  const id = json_string(html, "video_id") || Date.now();
+  const id = json_string(html, "video_id") || fallback_id(url);
   return {
     urls: [{ type: "video", url, filename: `fb-${id}.mp4` }],
     headers: { "User-Agent": USER_AGENT },
@@ -161,7 +168,8 @@ function video_result(html: string, url: string): MediaResult {
 }
 
 function photo_result(html: string, url: string): MediaResult {
-  const id = html.match(/"__isNode":"Photo","id":"(\d+)"/)?.[1] || Date.now();
+  const id =
+    html.match(/"__isNode":"Photo","id":"(\d+)"/)?.[1] || fallback_id(url);
   return {
     urls: [{ type: "image", url, filename: `fb-${id}.jpg` }],
     headers: { "User-Agent": USER_AGENT },
