@@ -19,12 +19,16 @@ export const posts_spec: CommandSpec = {
   flags: [
     OUT_FLAG,
     METADATA_FLAG,
-    { name: "all", type: "boolean", description: "Download every post" },
+    {
+      name: "all",
+      type: "boolean",
+      description: "Download every post, or list every post with --list",
+    },
     {
       name: "limit",
       type: "string",
       arg: "n",
-      description: "Download the newest n posts",
+      description: "Download the newest n posts, or list them with --list",
     },
     {
       name: "pick",
@@ -35,7 +39,8 @@ export const posts_spec: CommandSpec = {
     {
       name: "list",
       type: "boolean",
-      description: "Print the newest posts with their numbers and exit",
+      description:
+        "Print the first page of posts with their numbers and exit; --limit n or --all lists further",
     },
     {
       name: "type",
@@ -60,6 +65,7 @@ export const posts_spec: CommandSpec = {
     "downloader @natgeo",
     "downloader @natgeo --limit 5 -o natgeo",
     "downloader @natgeo --list",
+    "downloader @natgeo --list --limit 50",
     "downloader @natgeo --pick 1,4-6",
     "downloader https://www.instagram.com/<you>/saved/ --all --type video",
     "downloader https://www.instagram.com/<you>/saved/ --by-collection -o saved",
@@ -72,7 +78,8 @@ const CAPTION_WIDTH = 60;
 
 type Selection =
   | { kind: "prompt" }
-  | { kind: "list" }
+  // count 0 lists the first page only.
+  | { kind: "list"; count: number }
   | { kind: "all" }
   | { kind: "limit"; count: number }
   | { kind: "pick"; numbers: number[] };
@@ -97,7 +104,7 @@ export function parse_pick(list: string): number[] {
 function selection(
   flags: Record<string, string | boolean | undefined>,
 ): Selection {
-  const chosen = ["all", "limit", "pick", "list"].filter(
+  const chosen = ["all", "limit", "pick"].filter(
     (name) => flags[name] !== undefined,
   );
   if (chosen.length > 1) {
@@ -105,15 +112,13 @@ function selection(
       `--${chosen[0]} and --${chosen[1]} cannot be used together`,
     );
   }
-  if (flags["list"]) return { kind: "list" };
-  if (flags["all"]) return { kind: "all" };
-  if (flags["limit"] !== undefined) {
-    const count = Number(flags["limit"]);
-    if (!Number.isInteger(count) || count < 1) {
-      throw new UsageError("--limit takes a positive whole number");
-    }
-    return { kind: "limit", count };
+  if (flags["list"] && flags["pick"] !== undefined) {
+    throw new UsageError("--list and --pick cannot be used together");
   }
+  const count = flags["all"] ? Number.POSITIVE_INFINITY : limit(flags);
+  if (flags["list"]) return { kind: "list", count: count ?? 0 };
+  if (flags["all"]) return { kind: "all" };
+  if (count !== undefined) return { kind: "limit", count };
   if (flags["pick"] !== undefined) {
     return { kind: "pick", numbers: parse_pick(String(flags["pick"])) };
   }
@@ -124,6 +129,17 @@ function selection(
     );
   }
   return { kind: "prompt" };
+}
+
+function limit(
+  flags: Record<string, string | boolean | undefined>,
+): number | undefined {
+  if (flags["limit"] === undefined) return undefined;
+  const count = Number(flags["limit"]);
+  if (!Number.isInteger(count) || count < 1) {
+    throw new UsageError("--limit takes a positive whole number");
+  }
+  return count;
 }
 
 // The picker's words for a post's type.
@@ -250,17 +266,32 @@ function envelope(target: Account) {
   return { user: target.handle, platform: target.platform };
 }
 
-function print_list(pager: Pager, json: boolean): void {
+// Lists the first page, or the newest count posts when count is set.
+async function print_list(
+  pager: Pager,
+  count: number,
+  json: boolean,
+): Promise<void> {
+  if (count) {
+    const spinner = spin("Loading more posts");
+    await pager.fill(count).finally(() => spinner.stop());
+  }
+  const posts = count ? pager.posts.slice(0, count) : pager.posts;
+  const more = posts.length < pager.posts.length || !pager.done;
   if (json) {
-    json_ok(pager.posts, { ...envelope(pager.account), more: !pager.done });
+    json_ok(posts, { ...envelope(pager.account), more });
     return;
   }
-  const width = String(pager.posts.length).length;
-  pager.posts.forEach((post, i) => {
+  const width = String(posts.length).length;
+  posts.forEach((post, i) => {
     data(`${String(i + 1).padStart(width)}  ${post.url}  ${label(post)}`);
   });
-  if (!pager.done)
-    log(color.dim("More posts exist. Use --limit or --pick to reach them."));
+  if (more)
+    log(
+      color.dim(
+        "More posts exist. Use --list --limit <n> or --list --all to see them.",
+      ),
+    );
 }
 
 export async function run_posts(argv: string[]): Promise<number> {
@@ -281,7 +312,7 @@ export async function run_posts(argv: string[]): Promise<number> {
   const spinner = spin(`Loading posts from ${target.name}`);
   await pager.more().finally(() => spinner.stop());
   if (choice.kind === "list") {
-    print_list(pager, Boolean(flags["json"]));
+    await print_list(pager, choice.count, Boolean(flags["json"]));
     return 0;
   }
 
