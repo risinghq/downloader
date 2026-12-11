@@ -144,6 +144,42 @@ describe("downloader @user", () => {
     expect(envelope.data).toHaveLength(1);
   });
 
+  test("--list --limit pages until it holds the newest n posts", async () => {
+    two_pages();
+    const { code, envelope } = await run("@acct", "--list", "--limit", "3");
+    expect(code).toBe(0);
+    expect(events).toEqual(["page first", "page p2"]);
+    expect(envelope.data.map((p: core.Post) => p.shortcode)).toEqual([
+      "a",
+      "b",
+      "c",
+    ]);
+    expect(envelope.meta.more).toBe(false);
+  });
+
+  test("--list --limit below a page prints n posts and says more exist", async () => {
+    two_pages();
+    const { envelope } = await run("@acct", "--list", "--limit", "1");
+    expect(events).toEqual(["page first"]);
+    expect(envelope.data).toHaveLength(1);
+    expect(envelope.meta.more).toBe(true);
+  });
+
+  test("--list --all lists every page", async () => {
+    two_pages();
+    const { envelope } = await run("@acct", "--list", "--all");
+    expect(envelope.data).toHaveLength(3);
+    expect(envelope.meta.more).toBe(false);
+  });
+
+  test("--list alone stops at the first page", async () => {
+    two_pages();
+    const { envelope } = await run("@acct", "--list");
+    expect(events).toEqual(["page first"]);
+    expect(envelope.data).toHaveLength(2);
+    expect(envelope.meta.more).toBe(true);
+  });
+
   test("--type and --author page past posts that do not match", async () => {
     const [a, b, c] = posts as [core.Post, core.Post, core.Post];
     listing = async ({ cursor }) =>

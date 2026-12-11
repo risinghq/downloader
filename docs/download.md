@@ -51,15 +51,19 @@ are resolved and downloaded.
 
 Without a terminal, or with `--json`, choose the posts with a flag:
 
-| Flag            | Downloads                                                      |
-| --------------- | -------------------------------------------------------------- |
-| `--all`         | Every post.                                                    |
-| `--limit <n>`   | The newest `n` posts.                                          |
-| `--pick <list>` | Posts by number, as `--list` prints them: `1,3,5-8`.           |
-| `--list`        | Nothing. Prints the newest posts with their numbers and exits. |
+| Flag            | Downloads                                                          |
+| --------------- | ------------------------------------------------------------------ |
+| `--all`         | Every post.                                                        |
+| `--limit <n>`   | The newest `n` posts.                                              |
+| `--pick <list>` | Posts by number, as `--list` prints them: `1,3,5-8`.               |
+| `--list`        | Nothing. Prints the first page of posts with their numbers, exits. |
 
 The command fails with a usage error when none of them is given and no picker
 can open.
+
+`--list` stops at the first page. `--list --limit <n>` lists the newest `n`
+posts and `--list --all` lists every post, so the numbers for `--pick` reach
+past the first page.
 
 `--type` and `--author` narrow the listing before any of these apply, so
 `--list` numbers, `--pick` and `--limit` count only matching posts. `--type`
