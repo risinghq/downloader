@@ -10,7 +10,7 @@
   },
   "devDependencies": {
     "@risinghq/folio": "^0.4.0",
-    "wrangler": "^4.171.0"
+    "wrangler": "^4.172.1"
   },
   "folio": {
     "title": "downloader",
