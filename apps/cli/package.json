@@ -38,7 +38,7 @@
     "typecheck": "bun x tsc -p tsconfig.json --noEmit"
   },
   "devDependencies": {
-    "@inquirer/prompts": "^8.8.1",
+    "@inquirer/prompts": "^10.0.0",
     "@totallynotdavid/downloader": "workspace:*",
     "@totallynotdavid/downloader-shared": "workspace:*",
     "yocto-spinner": "^1.2.2"
