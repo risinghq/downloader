@@ -149,6 +149,33 @@ describe("downloader login", () => {
     expect(auth.instagram.cookies).toEqual({ sessionid: "good-sessionid" });
     expect(auth.twitter).toBeUndefined();
   });
+
+  test("a paste that names auth_token logs in to X", async () => {
+    const { code, envelope } = await run_piped(
+      "auth_token=tok; ct0=good",
+      "login",
+    );
+    expect(code).toBe(0);
+    expect(envelope.data).toEqual({ platform: "twitter", username: "" });
+  });
+
+  test("an export of both sites logs in to instagram", async () => {
+    const file = join(root, "both-cookies.txt");
+    await writeFile(
+      file,
+      [
+        ".x.com\tTRUE\t/\tTRUE\t0\tauth_token\ttok",
+        ".x.com\tTRUE\t/\tTRUE\t0\tct0\tgood",
+        ".instagram.com\tTRUE\t/\tTRUE\t0\tsessionid\tgood-export",
+        "",
+      ].join("\n"),
+    );
+    const { code } = await run("login", "--cookies", file);
+    expect(code).toBe(0);
+    const auth = await auth_file();
+    expect(auth.instagram.cookies).toEqual({ sessionid: "good-export" });
+    expect(auth.twitter).toBeUndefined();
+  });
 });
 
 describe("downloader logout", () => {
