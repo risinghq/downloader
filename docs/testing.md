@@ -22,7 +22,10 @@ Run these in [`packages/core`](../packages/core).
 
 The optional platform filters for `record` and `eval` match the keys in
 [`tests/fixtures.ts`](../packages/core/tests/fixtures.ts). The test command runs
-the files in [`tests/replay/`](../packages/core/tests/replay/).
+two layers: [`tests/replay/`](../packages/core/tests/replay/) drives extractors
+through recorded cassettes, and [`tests/unit/`](../packages/core/tests/unit/)
+answers `fetch` with hand-shaped responses for what a cassette cannot hold, such
+as a signed-in session's replies.
 
 ## Review a parser change
 
