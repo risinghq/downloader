@@ -8,6 +8,10 @@ export {
 export { getInstagramViewer } from "./extractors/instagram-session.ts";
 export { session_works as twitterSessionWorks } from "./extractors/twitter-api.ts";
 export {
+  listTwitterPosts,
+  listTwitterThread,
+} from "./extractors/twitter-posts.ts";
+export {
   listInstagramComments,
   listInstagramReplies,
 } from "./extractors/instagram-comments.ts";

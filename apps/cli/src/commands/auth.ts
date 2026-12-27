@@ -145,9 +145,18 @@ async function read_stdin(): Promise<string> {
   return Buffer.concat(chunks).toString("utf8");
 }
 
+// The platform a pasted jar names: auth_token is X's, sessionid Instagram's.
+// Interactive prompts stay platform-led; pipes and files are sniffed.
+function sniff_platform(raw: string): Platform | undefined {
+  if (pasted_twitter(raw)["auth_token"]) return "twitter";
+  if (pasted_cookies(raw)["sessionid"]) return "instagram";
+  return undefined;
+}
+
 async function ask_cookies(
   flow: Login,
   file: string | undefined,
+  raw?: string,
 ): Promise<Cookies> {
   if (file) {
     const cookies = flow.export(await readFile(file, "utf8"));
@@ -160,8 +169,9 @@ async function ask_cookies(
     }
     return cookies;
   }
-  let raw: string;
-  if (interactive()) {
+  if (raw !== undefined) {
+    // Already read: a piped or file paste whose platform was sniffed.
+  } else if (interactive()) {
     log("");
     for (const [i, step] of flow.steps.entries()) {
       log(`  ${color.dim(`${i + 1}.`)} ${step}`);
@@ -216,8 +226,7 @@ export async function check_session(
 
 export async function run_login(argv: string[]): Promise<number> {
   const { flags, positionals } = parse(login_spec, argv);
-  const platform = platform_of(positionals) ?? "instagram";
-  const flow = FLOWS[platform];
+  const named = platform_of(positionals);
   const file =
     flags["cookies"] === undefined ? undefined : String(flags["cookies"]);
   const browser =
@@ -225,9 +234,18 @@ export async function run_login(argv: string[]): Promise<number> {
   if (file && browser) {
     throw new UsageError("Pass --cookies or --browser, not both");
   }
+  // A piped or file paste names its platform; a bare login guesses the site.
+  const raw = file
+    ? await readFile(file, "utf8")
+    : !browser && !interactive() && !process.stdin.isTTY
+      ? await read_stdin()
+      : undefined;
+  const sniffed = !named && raw !== undefined ? sniff_platform(raw) : undefined;
+  const platform = named ?? sniffed ?? "instagram";
+  const flow = FLOWS[platform];
   const cookies = browser
     ? await browser_cookies(browser, platform)
-    : await ask_cookies(flow, file);
+    : await ask_cookies(flow, sniffed ? undefined : file, raw);
 
   const username = await check_session(
     cookies,
