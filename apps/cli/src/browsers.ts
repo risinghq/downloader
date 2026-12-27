@@ -6,7 +6,13 @@ import { join } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import { promisify } from "node:util";
 import { UsageError } from "./args.ts";
-import { type Cookies, on_instagram } from "@totallynotdavid/downloader-shared";
+import {
+  type CookieDomain,
+  type Cookies,
+  on_instagram,
+  on_twitter,
+  type Platform,
+} from "@totallynotdavid/downloader-shared";
 import { CliError } from "./errors.ts";
 import { debug } from "./output.ts";
 
@@ -55,6 +61,33 @@ export const BROWSERS = ["firefox", ...Object.keys(CHROMIUM)];
 
 const EXPORT_HINT =
   "export the cookies with a cookies.txt extension and run downloader login --cookies <file>.";
+
+// What marks a session for each site a browser can hand over.
+type Site = {
+  on: CookieDomain;
+  // The SQLite host LIKE patterns that cover the site's domains.
+  hosts: string[];
+  cookie: string;
+  site: string;
+  name: string;
+};
+
+const SITES: Record<Platform, Site> = {
+  instagram: {
+    on: on_instagram,
+    hosts: ["%instagram.com"],
+    cookie: "sessionid",
+    site: "instagram.com",
+    name: "Instagram",
+  },
+  twitter: {
+    on: on_twitter,
+    hosts: ["%x.com", "%twitter.com"],
+    cookie: "auth_token",
+    site: "x.com",
+    name: "X",
+  },
+};
 
 const run = promisify(execFile);
 
@@ -142,14 +175,18 @@ function firefox_roots(): string[] {
 
 type FirefoxRow = { host: string; name: string; value: string };
 
-async function firefox_cookies(file: string): Promise<Cookies> {
+function host_filter(column: string, hosts: string[]): string {
+  return hosts.map((host) => `${column} LIKE '${host}'`).join(" OR ");
+}
+
+async function firefox_cookies(file: string, site: Site): Promise<Cookies> {
   const rows = await query<FirefoxRow>(
     file,
-    "SELECT host, name, value FROM moz_cookies WHERE host LIKE '%instagram.com'",
+    `SELECT host, name, value FROM moz_cookies WHERE ${host_filter("host", site.hosts)}`,
   );
   const cookies: Cookies = {};
   for (const row of rows) {
-    if (on_instagram(row.host)) cookies[row.name] = row.value;
+    if (site.on(row.host)) cookies[row.name] = row.value;
   }
   return cookies;
 }
@@ -244,6 +281,7 @@ async function chromium_cookies(
   file: string,
   browser: Chromium,
   keys: () => Promise<Buffer[]>,
+  site: Site,
 ): Promise<Cookies> {
   const [meta] = await query<{ value: string }>(
     file,
@@ -252,18 +290,18 @@ async function chromium_cookies(
   const hashed = Number(meta?.value) >= 24;
   const rows = await query<ChromiumRow>(
     file,
-    "SELECT host_key, name, value, encrypted_value FROM cookies WHERE host_key LIKE '%instagram.com'",
+    `SELECT host_key, name, value, encrypted_value FROM cookies WHERE ${host_filter("host_key", site.hosts)}`,
   );
   const cookies: Cookies = {};
   for (const row of rows) {
-    if (!on_instagram(row.host_key)) continue;
+    if (!site.on(row.host_key)) continue;
     const value =
       row.value || decrypt(row.encrypted_value, await keys(), hashed);
     if (value === undefined) {
       throw new CliError(
         "browser_encrypted",
         `Could not decrypt ${browser.name}'s cookies`,
-        `Sign in to instagram.com in Firefox and pass --browser firefox, or ${EXPORT_HINT}`,
+        `Sign in to ${site.site} in Firefox and pass --browser firefox, or ${EXPORT_HINT}`,
       );
     }
     cookies[row.name] = value;
@@ -275,6 +313,7 @@ async function first_session(
   name: string,
   files: string[],
   read: (file: string) => Promise<Cookies>,
+  site: Site,
 ): Promise<Cookies> {
   if (files.length === 0) {
     throw new CliError(
@@ -285,21 +324,30 @@ async function first_session(
   }
   for (const file of files) {
     const cookies = await read(file);
-    debug(`${file}: ${Object.keys(cookies).length} Instagram cookies`);
-    if (cookies["sessionid"]) return cookies;
+    debug(`${file}: ${Object.keys(cookies).length} ${site.name} cookies`);
+    if (cookies[site.cookie]) return cookies;
   }
   throw new CliError(
     "no_session",
-    `${name} has no Instagram session`,
-    `Sign in to instagram.com in ${name}, then run downloader login again.`,
+    `${name} has no ${site.name} session`,
+    `Sign in to ${site.site} in ${name}, then run downloader login again.`,
   );
 }
 
-// Reads the Instagram cookies of the newest signed-in profile of a browser.
-export async function browser_cookies(browser: string): Promise<Cookies> {
+// Reads the platform's cookies of the newest signed-in profile of a browser.
+export async function browser_cookies(
+  browser: string,
+  platform: Platform = "instagram",
+): Promise<Cookies> {
+  const site = SITES[platform];
   if (browser === "firefox") {
     const files = await find_databases(firefox_roots(), ["cookies.sqlite"]);
-    return first_session("Firefox", files, firefox_cookies);
+    return first_session(
+      "Firefox",
+      files,
+      (file) => firefox_cookies(file, site),
+      site,
+    );
   }
   const chromium = CHROMIUM[browser];
   if (!chromium) {
@@ -323,7 +371,10 @@ export async function browser_cookies(browser: string): Promise<Cookies> {
   // value needs it.
   let keys: Promise<Buffer[]> | undefined;
   const lazy_keys = () => (keys ??= chromium_keys(chromium));
-  return first_session(chromium.name, files, (file) =>
-    chromium_cookies(file, chromium, lazy_keys),
+  return first_session(
+    chromium.name,
+    files,
+    (file) => chromium_cookies(file, chromium, lazy_keys, site),
+    site,
   );
 }

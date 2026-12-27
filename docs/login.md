@@ -32,4 +32,23 @@ command fails with `session_refused`; run `downloader login` again. Treat the
 session as a password: anyone who holds it can act as the account.
 
 `downloader whoami` prints the account of the saved session. `downloader logout`
-deletes it.
+deletes every saved session; `downloader logout instagram` deletes one.
+
+## X
+
+```sh
+downloader login twitter
+```
+
+X answers logged-out requests with empty stubs, so every X download needs the
+session. The command asks for the `auth_token` and `ct0` cookies of a browser
+signed in to x.com, pasted as `auth_token=…; ct0=…`, or reads them from a
+browser or an export the same way Instagram's sessionid is read:
+
+```sh
+downloader login twitter --browser firefox
+downloader login twitter --cookies cookies.txt
+```
+
+The X and Instagram sessions sit side by side in `auth.json`; a post URL picks
+its own platform's.

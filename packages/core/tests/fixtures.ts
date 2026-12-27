@@ -14,10 +14,8 @@ export const SAMPLES = {
     collab_carousel: "https://www.instagram.com/p/DeCi8E3nBjB/",
     single_image: "https://www.instagram.com/p/DcepzLhTqxC/",
   },
-  twitter: {
-    video: "https://x.com/_DaveMullins/status/1129038424130899969",
-    multi_image: "https://x.com/toofarST/status/1992663043185275367",
-  },
+  // X serves tweets to signed-in sessions only, so no anonymous fixture can
+  // be recorded; tests/unit/twitter.test.ts covers the extractor.
   imgur: {
     single_image: "https://i.imgur.com/7q4TxW7.png",
     gallery_single_image: "https://imgur.com/gallery/ouMQkN1",

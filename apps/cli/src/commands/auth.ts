@@ -3,15 +3,18 @@ import { password } from "@inquirer/prompts";
 import {
   BlockedError,
   getInstagramViewer,
-  type InstagramViewer,
+  twitterSessionWorks,
 } from "@totallynotdavid/downloader";
 import { type CommandSpec, parse, UsageError } from "../args.ts";
 import { BROWSERS, browser_cookies } from "../browsers.ts";
 import {
   type Cookies,
   forget_session,
+  on_twitter,
   parse_cookies,
-  parse_sessionid,
+  pasted_cookies,
+  pasted_twitter,
+  type Platform,
   read_auth,
   save_session,
 } from "@totallynotdavid/downloader-shared";
@@ -26,13 +29,65 @@ import {
   success,
 } from "../output.ts";
 
-const PLATFORMS = ["instagram"];
+const PLATFORMS: Platform[] = ["instagram", "twitter"];
+
+// How a platform takes, checks and names its session.
+type Login = {
+  name: string;
+  steps: string[];
+  prompt: string;
+  // The session cookie an export or a browser read must hold.
+  cookie: string;
+  // Reads the pasted or piped text.
+  paste: (text: string) => Cookies;
+  // Reads a cookies.txt or JSON export's text.
+  export: (text: string) => Cookies;
+  // Confirms the session works; resolves to the account name when known.
+  check: (cookies: Cookies) => Promise<string>;
+};
+
+const FLOWS: Record<Platform, Login> = {
+  instagram: {
+    name: "Instagram",
+    steps: [
+      "Open https://www.instagram.com in your browser and sign in.",
+      "Open the developer tools (F12) and go to Application › Cookies (Storage › Cookies in Firefox).",
+      "Select https://www.instagram.com and copy the value of the sessionid cookie.",
+    ],
+    prompt: "Paste the sessionid",
+    cookie: "sessionid",
+    paste: pasted_cookies,
+    export: parse_cookies,
+    check: async (cookies) => {
+      const viewer = await getInstagramViewer({ cookies });
+      return viewer.username;
+    },
+  },
+  twitter: {
+    name: "X",
+    steps: [
+      "Open https://x.com in your browser and sign in.",
+      "Open the developer tools (F12) and go to Application › Cookies (Storage › Cookies in Firefox).",
+      "Select https://x.com and copy the auth_token and ct0 cookies as auth_token=…; ct0=….",
+    ],
+    prompt: "Paste auth_token=…; ct0=…",
+    cookie: "auth_token",
+    paste: pasted_twitter,
+    export: (text) => parse_cookies(text, on_twitter),
+    check: async (cookies) => {
+      if (!(await twitterSessionWorks(cookies))) {
+        throw new BlockedError("X refused the session");
+      }
+      return "";
+    },
+  },
+};
 
 export const login_spec: CommandSpec = {
   name: "login",
-  usage: "login [instagram]",
+  usage: "login [instagram|twitter]",
   description:
-    "Save an Instagram session. Used only when Instagram refuses anonymous access.",
+    "Save a session for a site that refuses anonymous access. Instagram is the default.",
   flags: [
     {
       name: "cookies",
@@ -49,7 +104,8 @@ export const login_spec: CommandSpec = {
   ],
   examples: [
     "downloader login",
-    "downloader login --browser firefox",
+    "downloader login twitter",
+    "downloader login twitter --browser firefox",
     "downloader login --cookies cookies.txt",
     "pbpaste | downloader login",
   ],
@@ -57,8 +113,8 @@ export const login_spec: CommandSpec = {
 
 export const logout_spec: CommandSpec = {
   name: "logout",
-  usage: "logout",
-  description: "Delete the saved Instagram session.",
+  usage: "logout [instagram|twitter]",
+  description: "Delete the saved sessions, or one platform's.",
   flags: [],
 };
 
@@ -69,21 +125,19 @@ export const whoami_spec: CommandSpec = {
   flags: [],
 };
 
-function check_platform(positionals: string[]): void {
+function platform_of(positionals: string[]): Platform | undefined {
   const platform = positionals[0];
-  if (positionals.length > 1 || (platform && !PLATFORMS.includes(platform))) {
+  if (
+    positionals.length > 1 ||
+    (platform && !PLATFORMS.includes(platform as Platform))
+  ) {
     throw new UsageError(
       `Login supports ${PLATFORMS.join(", ")} only`,
       "Run downloader login instagram.",
     );
   }
+  return platform as Platform | undefined;
 }
-
-const STEPS = [
-  "Open https://www.instagram.com in your browser and sign in.",
-  "Open the developer tools (F12) and go to Application › Cookies (Storage › Cookies in Firefox).",
-  "Select https://www.instagram.com and copy the value of the sessionid cookie.",
-];
 
 async function read_stdin(): Promise<string> {
   const chunks: Buffer[] = [];
@@ -91,14 +145,17 @@ async function read_stdin(): Promise<string> {
   return Buffer.concat(chunks).toString("utf8");
 }
 
-async function ask_cookies(file: string | undefined): Promise<Cookies> {
+async function ask_cookies(
+  flow: Login,
+  file: string | undefined,
+): Promise<Cookies> {
   if (file) {
-    const cookies = parse_cookies(await readFile(file, "utf8"));
-    if (!cookies["sessionid"]) {
+    const cookies = flow.export(await readFile(file, "utf8"));
+    if (!cookies[flow.cookie]) {
       throw new CliError(
         "no_session",
-        `${file} has no Instagram sessionid cookie`,
-        "Export the cookies while signed in to instagram.com.",
+        `${file} has no ${flow.name} ${flow.cookie} cookie`,
+        `Export the cookies while signed in to ${flow.name}.`,
       );
     }
     return cookies;
@@ -106,7 +163,7 @@ async function ask_cookies(file: string | undefined): Promise<Cookies> {
   let raw: string;
   if (interactive()) {
     log("");
-    for (const [i, step] of STEPS.entries()) {
+    for (const [i, step] of flow.steps.entries()) {
       log(`  ${color.dim(`${i + 1}.`)} ${step}`);
     }
     log("");
@@ -117,7 +174,7 @@ async function ask_cookies(file: string | undefined): Promise<Cookies> {
     );
     log("");
     raw = await password(
-      { message: "Paste the sessionid", mask: true },
+      { message: flow.prompt, mask: true },
       { output: process.stderr },
     );
   } else if (!process.stdin.isTTY) {
@@ -125,12 +182,14 @@ async function ask_cookies(file: string | undefined): Promise<Cookies> {
   } else {
     throw new UsageError(
       "No terminal to prompt in",
-      "Pipe the sessionid on stdin or pass --cookies <file>.",
+      `Pipe the ${flow.cookie} on stdin or pass --cookies <file>.`,
     );
   }
-  const sessionid = parse_sessionid(raw);
-  if (!sessionid) throw new UsageError("The sessionid is empty");
-  return { sessionid };
+  const cookies = flow.paste(raw);
+  if (!cookies[flow.cookie]) {
+    throw new UsageError(`The ${flow.cookie} is empty`);
+  }
+  return cookies;
 }
 
 // A refusal here means the cookies are bad, not that the network is blocked,
@@ -138,16 +197,17 @@ async function ask_cookies(file: string | undefined): Promise<Cookies> {
 export async function check_session(
   cookies: Cookies,
   refused: string,
-): Promise<InstagramViewer> {
-  const spinner = spin("Checking the session with Instagram");
+  flow: Login = FLOWS.instagram,
+): Promise<string> {
+  const spinner = spin(`Checking the session with ${flow.name}`);
   try {
-    return await getInstagramViewer({ cookies });
+    return await flow.check(cookies);
   } catch (e) {
     if (!(e instanceof BlockedError)) throw e;
     throw new CliError(
       "session_invalid",
       refused,
-      "Sign in to instagram.com again, then run downloader login.",
+      `Sign in to ${flow.name} again, then run downloader login.`,
     );
   } finally {
     spinner.stop();
@@ -156,7 +216,8 @@ export async function check_session(
 
 export async function run_login(argv: string[]): Promise<number> {
   const { flags, positionals } = parse(login_spec, argv);
-  check_platform(positionals);
+  const platform = platform_of(positionals) ?? "instagram";
+  const flow = FLOWS[platform];
   const file =
     flags["cookies"] === undefined ? undefined : String(flags["cookies"]);
   const browser =
@@ -165,23 +226,45 @@ export async function run_login(argv: string[]): Promise<number> {
     throw new UsageError("Pass --cookies or --browser, not both");
   }
   const cookies = browser
-    ? await browser_cookies(browser)
-    : await ask_cookies(file);
+    ? await browser_cookies(browser, platform)
+    : await ask_cookies(flow, file);
 
-  const viewer = await check_session(cookies, "That session is not signed in");
-  await save_session(cookies, viewer.username);
-  success(`Logged in to Instagram as ${color.bold(`@${viewer.username}`)}`);
+  const username = await check_session(
+    cookies,
+    "That session is not signed in",
+    flow,
+  );
+  await save_session(platform, cookies, username);
+  success(
+    username
+      ? `Logged in to ${flow.name} as ${color.bold(`@${username}`)}`
+      : `Logged in to ${flow.name}`,
+  );
   if (flags["json"]) {
-    json_ok({ platform: "instagram", username: viewer.username });
+    json_ok({ platform, username });
   }
   return 0;
 }
 
 export async function run_logout(argv: string[]): Promise<number> {
-  const { flags } = parse(logout_spec, argv);
-  const had = await forget_session();
-  log(had ? "Logged out of Instagram." : "No Instagram session was saved.");
-  if (flags["json"]) json_ok({ platform: "instagram", removed: had });
+  const { flags, positionals } = parse(logout_spec, argv);
+  const platform = platform_of(positionals);
+  const targets = platform ? [platform] : PLATFORMS;
+  const removed: Platform[] = [];
+  for (const target of targets) {
+    if (await forget_session(target)) removed.push(target);
+  }
+  if (platform) {
+    const name = FLOWS[platform].name;
+    log(
+      removed.length
+        ? `Logged out of ${name}.`
+        : `No ${name} session was saved.`,
+    );
+  } else {
+    log(removed.length ? "Logged out." : "No session was saved.");
+  }
+  if (flags["json"]) json_ok({ removed });
   return 0;
 }
 
@@ -195,11 +278,11 @@ export async function run_whoami(argv: string[]): Promise<number> {
       "Run downloader login.",
     );
   }
-  const viewer = await check_session(
+  const username = await check_session(
     session.cookies,
     "The saved Instagram session has expired",
   );
-  if (flags["json"]) json_ok({ platform: "instagram", ...viewer });
-  else data(`@${viewer.username}`);
+  if (flags["json"]) json_ok({ platform: "instagram", username });
+  else data(`@${username}`);
   return 0;
 }

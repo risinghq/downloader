@@ -93,6 +93,6 @@ error: GEONODE_USERNAME is required for this command. Set it in .env or the envi
 A cassette is gzipped JSON. The response body is base64 in `body_b64`.
 
 ```sh
-zcat tests/cassettes/api.vxtwitter.com/GET-56a35b1c45644f82.json.gz \
-  | jq -r .body_b64 | base64 -d | jq '{tweetID, mediaURLs}'
+zcat tests/cassettes/api.imgur.com/GET-*.json.gz \
+  | jq -r .body_b64 | base64 -d | jq '.data | {id, link}'
 ```

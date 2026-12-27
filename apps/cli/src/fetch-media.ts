@@ -6,8 +6,10 @@ import {
   type DownloadResult,
   download,
   history_key,
+  jar_for,
   remember,
   type Saved as Remembered,
+  session_platform,
   with_session,
 } from "@totallynotdavid/downloader-shared";
 import { color, format_bytes, log, spin } from "./output.ts";
@@ -30,9 +32,14 @@ export async function resolve_url(
   url: string,
   cookies?: Cookies,
 ): Promise<{ media: MediaResult; cookies: Cookies | undefined }> {
+  // A jar that is not the URL's own platform cannot sign the request; dropping
+  // it lets the saved session of the right platform take over.
+  const platform = session_platform(url);
+  const jar = platform ? jar_for(platform, cookies) : cookies;
   const { value, cookies: used } = await with_session(
-    (jar) => resolve(url, jar ? { cookies: jar } : {}),
-    cookies,
+    (session) => resolve(url, session ? { cookies: session } : {}),
+    jar,
+    platform ?? "instagram",
   );
   return { media: value, cookies: used };
 }

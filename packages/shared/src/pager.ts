@@ -1,5 +1,6 @@
 import { BlockedError, type Post } from "@totallynotdavid/downloader";
 import type { Account } from "./accounts.ts";
+import type { Platform } from "./config.ts";
 import { debug } from "./log.ts";
 import {
   type Cookies,
@@ -55,20 +56,24 @@ export class Pager {
       ...(this.cookies ? { cookies: this.cookies } : {}),
     });
     if (needs_session) {
-      this.cookies ??= await required_cookies();
-      return list(handle, options(this.cursor)).catch(session_refused);
+      this.cookies ??= await required_cookies(platform as Platform);
+      return list(handle, options(this.cursor)).catch((error) =>
+        session_refused(platform as Platform, error),
+      );
     }
     try {
       return await list(handle, options(this.cursor));
     } catch (e) {
-      // The saved session is an Instagram one.
+      // A saved session exists only where the account's site signs users in.
       if (platform !== "instagram") throw e;
       if (this.cookies || !(e instanceof BlockedError)) throw e;
-      const saved = await saved_cookies();
+      const saved = await saved_cookies(platform);
       if (!saved) throw e;
       debug("anonymous listing was refused; switching to the saved session");
       this.cookies = saved;
-      return list(handle, options(undefined)).catch(session_refused);
+      return list(handle, options(undefined)).catch((error) =>
+        session_refused(platform, error),
+      );
     }
   }
 }

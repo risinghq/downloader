@@ -88,7 +88,7 @@ export function create_engine(emit: Emit): Handlers {
     },
     history: async ({ limit }) =>
       (await read_history()).slice(0, limit ?? HISTORY_LIMIT),
-    session: async () => (await saved_username()) ?? null,
+    session: async () => (await saved_username("instagram")) ?? null,
     login: async ({ pasted }) => {
       const cookies = pasted_cookies(pasted);
       if (!cookies["sessionid"]) {
@@ -97,16 +97,16 @@ export function create_engine(emit: Emit): Handlers {
           "Paste the sessionid cookie or a cookie export",
         );
       }
-      const viewer = await check_session(
+      const username = await check_session(
         cookies,
         "That session is not signed in",
       );
-      await save_session(cookies, viewer.username);
+      await save_session("instagram", cookies, username);
       session = undefined;
-      return { username: viewer.username };
+      return { username };
     },
     logout: async () => {
-      await forget_session();
+      await forget_session("instagram");
       session = undefined;
       return null;
     },

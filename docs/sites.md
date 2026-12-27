@@ -48,9 +48,21 @@ has expired. The video path serves photo posts too.
 
 ## X
 
-[FxTwitter](https://github.com/FxEmbed/FxEmbed) serves a post's media as JSON
-without a login. It answers any `/status/<id>` path, so the author in the URL
-does not matter.
+[`twitter-api.ts`](../packages/core/src/extractors/twitter-api.ts) calls the
+same GraphQL operation the X app and site use: `TweetDetail` on `api.x.com` with
+the app's public bearer token. Every logged-out answer has been reduced to a
+node stub — guest tokens, syndication, the status page itself — so a signed-in
+session's `auth_token` and `ct0` cookies are required; `ct0` goes in the
+`x-csrf-token` header. A refused session surfaces as a block.
+
+- The operation's query id rotates with each web release. The extractor keeps
+  the last known ids and, on a 4xx or a GraphQL error, re-reads them from the
+  status page's JS chunks, which carry a `params:{id,name,operationKind}` map.
+- The answer is `threaded_conversation_with_injections_v2` instructions; the
+  tweet is the `TimelineTweet` entry whose `rest_id` matches the URL's id.
+- Photos come from `pbs.twimg.com/media/` and are fetched at `?name=orig` size.
+  A video's `video_info.variants` lists MP4s by bitrate and an HLS playlist; the
+  top-bitrate MP4 wins.
 
 ## Facebook
 

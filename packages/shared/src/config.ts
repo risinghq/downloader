@@ -8,14 +8,17 @@ export type Config = {
   update?: { checked_at: string; latest: string };
 };
 
-export type InstagramSession = {
+export type Platform = "instagram" | "twitter";
+
+export type Session = {
   cookies: Record<string, string>;
   username?: string;
   saved_at: string;
 };
 
 export type Auth = {
-  instagram?: InstagramSession;
+  instagram?: Session;
+  twitter?: Session;
 };
 
 export function config_dir(): string {

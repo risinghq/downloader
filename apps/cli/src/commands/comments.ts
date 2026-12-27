@@ -50,7 +50,7 @@ async function read_all(list: Lister, max = Infinity): Promise<Comment[]> {
 }
 
 function read(list: Lister, max?: number): Promise<Comment[]> {
-  return read_all(list, max).catch(session_refused);
+  return read_all(list, max).catch((e) => session_refused("instagram", e));
 }
 
 function post_url(target: string | undefined): string {
@@ -87,7 +87,7 @@ export async function run_comments(argv: string[]): Promise<number> {
   if (positionals.length > 1) throw new UsageError("Give one post URL");
   const url = post_url(positionals[0]);
   const max = limit(flags["limit"]);
-  const cookies = await required_cookies();
+  const cookies = await required_cookies("instagram");
   const options = (cursor: string | undefined) => ({
     cookies,
     ...(cursor ? { cursor } : {}),

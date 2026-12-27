@@ -1,25 +1,7 @@
 import path from "node:path";
-import { http_get } from "../http.ts";
 import { NetworkError, ParseError } from "../errors.ts";
 import type { MediaItem, MediaResult, ResolveOptions } from "../types.ts";
-
-// FxTwitter serves a post's media as JSON without a login. It answers any
-// /status/<id> path, so the author in the URL does not matter.
-const API_BASE = "https://api.fxtwitter.com/status/";
-
-type FxMedia = { type: string; url: string };
-
-type FxTweet = {
-  id: string;
-  text?: string;
-  author?: { name?: string; screen_name?: string };
-  created_timestamp?: number;
-  likes?: number;
-  views?: number | null;
-  replies?: number;
-  retweets?: number;
-  media?: { all?: FxMedia[] };
-};
+import { fetch_tweet, type Tweet } from "./twitter-api.ts";
 
 function post_id(url: string): string {
   const id = new URL(url).pathname.match(/\/status(?:es)?\/(\d+)/)?.[1];
@@ -27,7 +9,11 @@ function post_id(url: string): string {
   return id;
 }
 
-function to_item(media: FxMedia, id: string, index: number): MediaItem {
+function to_item(
+  media: Tweet["media"][number],
+  id: string,
+  index: number,
+): MediaItem {
   const type = media.type === "photo" ? "image" : "video";
   const ext =
     path.extname(new URL(media.url).pathname) ||
@@ -39,19 +25,19 @@ function to_item(media: FxMedia, id: string, index: number): MediaItem {
   };
 }
 
-function to_meta(tweet: FxTweet): MediaResult["meta"] {
+function to_meta(tweet: Tweet): MediaResult["meta"] {
   const meta: MediaResult["meta"] = {
     title: tweet.text || "X post",
-    author: `${tweet.author?.name} (@${tweet.author?.screen_name})`,
+    author: `${tweet.author} (@${tweet.handle})`,
     platform: "twitter",
   };
+  const thumbnail = tweet.media[0]?.thumbnail;
+  if (thumbnail !== undefined) meta.thumbnail = thumbnail;
   if (tweet.likes !== undefined) meta.likes = tweet.likes;
-  if (typeof tweet.views === "number") meta.views = tweet.views;
+  if (tweet.views !== undefined) meta.views = tweet.views;
   if (tweet.replies !== undefined) meta.comments = tweet.replies;
-  if (tweet.retweets !== undefined) meta.reposts = tweet.retweets;
-  if (tweet.created_timestamp !== undefined) {
-    meta.timestamp = tweet.created_timestamp;
-  }
+  if (tweet.reposts !== undefined) meta.reposts = tweet.reposts;
+  if (tweet.timestamp !== undefined) meta.timestamp = tweet.timestamp;
   return meta;
 }
 
@@ -60,15 +46,12 @@ export default async function resolve(
   options: ResolveOptions,
 ): Promise<MediaResult> {
   try {
-    const id = post_id(url);
-    const response = await http_get(`${API_BASE}${id}`, options);
-    const { tweet } = (await response.json()) as { tweet?: FxTweet };
-    const media = tweet?.media?.all ?? [];
-    if (!tweet || media.length === 0) {
+    const tweet = await fetch_tweet(post_id(url), options);
+    if (tweet.media.length === 0) {
       throw new ParseError("No media found in the post", "twitter");
     }
     return {
-      urls: media.map((m, i) => to_item(m, tweet.id, i)),
+      urls: tweet.media.map((m, i) => to_item(m, tweet.id, i)),
       headers: {},
       meta: to_meta(tweet),
     };
