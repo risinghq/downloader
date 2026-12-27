@@ -7,7 +7,7 @@ import { DatabaseSync } from "node:sqlite";
 import * as core from "@totallynotdavid/downloader";
 
 // The session check is the one network call; it accepts a session whose
-// sessionid starts with "good".
+// sessionid starts with "good" or whose ct0 is "good".
 mock.module("@totallynotdavid/downloader", () => ({
   ...core,
   getInstagramViewer: async ({
@@ -20,6 +20,8 @@ mock.module("@totallynotdavid/downloader", () => ({
     }
     return { username: "viewer" };
   },
+  twitterSessionWorks: async (cookies: Record<string, string>) =>
+    cookies["ct0"] === "good",
 }));
 
 const { main } = await import("../src/main.ts");
@@ -103,9 +105,9 @@ async function login(...args: string[]) {
   }
 }
 
-async function saved_cookies() {
+async function saved_cookies(platform: "instagram" | "twitter" = "instagram") {
   const auth = JSON.parse(await readFile(join(config, "auth.json"), "utf8"));
-  return auth.instagram.cookies;
+  return auth[platform]?.cookies;
 }
 
 describe("login --browser", () => {
@@ -174,5 +176,42 @@ describe("login --browser", () => {
   test("an unknown browser is a usage error", async () => {
     const { code } = await login("--browser", "netscape");
     expect(code).toBe(2);
+  });
+});
+
+describe("login twitter --browser", () => {
+  test("firefox: saves the x.com and twitter.com cookies of one profile", async () => {
+    await firefox("old.default", [[".x.com", "guest_id", "old"]]);
+    await firefox("abc.default-release", [
+      [".x.com", "auth_token", "tok"],
+      [".x.com", "ct0", "good"],
+      [".twitter.com", "guest_id", "g"],
+      [".example.com", "auth_token", "other-site"],
+    ]);
+    const { code, out } = await login("twitter", "--browser", "firefox");
+    expect(code).toBe(0);
+    expect(out.data).toEqual({ platform: "twitter", username: "" });
+    expect(await saved_cookies("twitter")).toEqual({
+      auth_token: "tok",
+      ct0: "good",
+      guest_id: "g",
+    });
+  });
+
+  test("a browser signed out of X is no session", async () => {
+    await firefox("abc.default", [[".x.com", "guest_id", "g"]]);
+    const { code, out } = await login("twitter", "--browser", "firefox");
+    expect(code).toBe(1);
+    expect(out.error.code).toBe("no_session");
+  });
+
+  test("a refused X session is not saved", async () => {
+    await firefox("abc.default", [
+      [".x.com", "auth_token", "tok"],
+      [".x.com", "ct0", "stale"],
+    ]);
+    const { code, out } = await login("twitter", "--browser", "firefox");
+    expect(code).toBe(1);
+    expect(out.error.code).toBe("session_invalid");
   });
 });

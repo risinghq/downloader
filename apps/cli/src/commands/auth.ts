@@ -146,11 +146,12 @@ async function read_stdin(): Promise<string> {
 }
 
 // The platform a pasted jar names: auth_token is X's, sessionid Instagram's.
-// Interactive prompts stay platform-led; pipes and files are sniffed.
+// A bare value names neither, and an export holding both stays with the
+// default. Interactive prompts stay platform-led; pipes and files are sniffed.
 function sniff_platform(raw: string): Platform | undefined {
-  if (pasted_twitter(raw)["auth_token"]) return "twitter";
-  if (pasted_cookies(raw)["sessionid"]) return "instagram";
-  return undefined;
+  if (parse_cookies(raw)["sessionid"]) return "instagram";
+  const names_x = /\bauth_token\b/.test(raw);
+  return names_x && pasted_twitter(raw)["auth_token"] ? "twitter" : undefined;
 }
 
 async function ask_cookies(

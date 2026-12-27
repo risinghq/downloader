@@ -40,7 +40,9 @@ applies the per-request timeout, and turns failed HTTP responses into
 | `scripts/eval.ts`            | Prints fixture results for local inspection.                       |
 | `tests/fixtures.ts`          | Post and account inputs used by replay tests and eval.             |
 | `tests/support/transport.ts` | Replays or records HTTP responses for tests.                       |
+| `tests/support/stub.ts`      | Hand-shaped `fetch` answers for tests a cassette cannot serve.     |
 | `tests/replay/`              | Behavioral tests for extractors, Instagram listing, and recording. |
+| `tests/unit/`                | Extractor and session tests over the stub, not cassettes.          |
 
 ## Instagram listing
 

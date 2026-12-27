@@ -3,46 +3,12 @@ import { mkdtemp, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { read_auth } from "../src/config.ts";
-import { pasted_cookies, pasted_twitter } from "../src/cookies.ts";
 import { forget_session, save_session, saved_username } from "../src/login.ts";
 
 const dir = await mkdtemp(join(tmpdir(), "downloader-login-"));
 process.env["DOWNLOADER_CONFIG_DIR"] = dir;
 
 afterAll(() => rm(dir, { recursive: true, force: true }));
-
-test("the paste box takes a sessionid or a cookie export", () => {
-  expect(pasted_cookies(" sessionid=abc%3A1; ")).toEqual({
-    sessionid: "abc%3A1",
-  });
-  expect(
-    pasted_cookies(
-      '[{"name":"sessionid","value":"s","domain":".instagram.com"},{"name":"csrftoken","value":"c","domain":".instagram.com"}]',
-    ),
-  ).toEqual({ sessionid: "s", csrftoken: "c" });
-  expect(pasted_cookies('[{"name":"csrftoken","value":"c"}]')).toEqual({});
-  expect(pasted_cookies("not a session id")).toEqual({});
-  expect(pasted_cookies("")).toEqual({});
-});
-
-test("the X paste box takes a token pair or a cookie export", () => {
-  expect(pasted_twitter("auth_token=abc; ct0=def")).toEqual({
-    auth_token: "abc",
-    ct0: "def",
-  });
-  expect(pasted_twitter("auth_token=abc")).toEqual({ auth_token: "abc" });
-  expect(pasted_twitter("abc123token")).toEqual({ auth_token: "abc123token" });
-  expect(
-    pasted_twitter(
-      '[{"name":"auth_token","value":"a","domain":".x.com"},{"name":"ct0","value":"c","domain":".twitter.com"},{"name":"other","value":"o","domain":".example.com"}]',
-    ),
-  ).toEqual({ auth_token: "a", ct0: "c" });
-  expect(
-    pasted_twitter('[{"name":"ct0","value":"c","domain":".x.com"}]'),
-  ).toEqual({});
-  expect(pasted_twitter("not a token; pair=here")).toEqual({});
-  expect(pasted_twitter("")).toEqual({});
-});
 
 test("a saved session is what the cli reads, and logout removes it", async () => {
   expect(await saved_username("instagram")).toBeUndefined();

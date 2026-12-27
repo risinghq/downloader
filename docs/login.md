@@ -22,7 +22,8 @@ Keychain, which may ask for permission. On Windows they encrypt cookies with a
 key only the browser can read, so use Firefox or `--cookies` there.
 
 `--cookies` reads a Netscape `cookies.txt` or a JSON export from a browser
-extension. Piped input is the `sessionid` value.
+extension. Piped input is the `sessionid` value. A pipe or export that holds
+only X's `auth_token` logs in to [X](#x) instead.
 
 Requests go out without the session first, and Facebook requests never use it.
 The saved session is used only when Instagram refuses an anonymous request,

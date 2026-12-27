@@ -1,10 +1,12 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { BlockedError, ParseError } from "../../src/errors.ts";
+import { BlockedError, NetworkError, ParseError } from "../../src/errors.ts";
 import {
   listTwitterPosts,
   listTwitterThread,
 } from "../../src/extractors/twitter-posts.ts";
+import { twitterSessionWorks } from "../../src/index.ts";
 import { resolve } from "../../src/resolve.ts";
+import { type Call, type Stub, install_stub } from "../support/stub.ts";
 
 // X answers TweetDetail with the post's text but no media for a guest and
 // the full body for a signed-in session, so the cassette suite has no twitter
@@ -13,10 +15,11 @@ import { resolve } from "../../src/resolve.ts";
 
 function tweet_result(
   over: Record<string, unknown> = {},
+  id = "1129038424130899969",
 ): Record<string, unknown> {
   return {
     __typename: "Tweet",
-    rest_id: "1129038424130899969",
+    rest_id: id,
     core: {
       user_results: {
         result: {
@@ -68,25 +71,11 @@ function detail_body(...entries: unknown[]): unknown {
 
 const COOKIES = { auth_token: "a", ct0: "c" };
 
-const calls: string[] = [];
-
-// Routes by URL substring; a function lets a test change the answer mid-run.
-let answer: (url: string, init?: RequestInit) => Response;
-
-function install(): () => void {
-  const real = globalThis.fetch;
-  globalThis.fetch = (async (
-    input: string | URL | Request,
-    init?: RequestInit,
-  ) => {
-    const url = typeof input === "string" ? input : input.toString();
-    calls.push(url);
-    return answer(url, init);
-  }) as typeof fetch;
-  return () => {
-    globalThis.fetch = real;
-  };
-}
+let stub: Stub;
+beforeAll(() => {
+  stub = install_stub();
+});
+afterAll(() => stub.restore());
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status });
@@ -117,24 +106,20 @@ const VIDEO_MEDIA = {
 
 const STATUS_URL = "https://x.com/_DaveMullins/status/1129038424130899969";
 
-let uninstall: () => void;
-beforeAll(() => {
-  uninstall = install();
-});
-afterAll(() => uninstall());
+function video_detail(call: Call): Response {
+  if (call.url.includes("TweetDetail")) {
+    return json(
+      detail_body(
+        item(tweet_result({ extended_entities: { media: [VIDEO_MEDIA] } })),
+      ),
+    );
+  }
+  return json({}, 404);
+}
 
 describe("resolve", () => {
   test("reads the video's top bitrate and the tweet's stats", async () => {
-    answer = (url) => {
-      if (url.includes("TweetDetail")) {
-        return json(
-          detail_body(
-            item(tweet_result({ extended_entities: { media: [VIDEO_MEDIA] } })),
-          ),
-        );
-      }
-      return json({}, 404);
-    };
+    stub.route = video_detail;
     const media = await resolve(STATUS_URL, { cookies: COOKIES });
     expect(media.urls).toEqual([
       {
@@ -157,8 +142,8 @@ describe("resolve", () => {
   });
 
   test("reads photos at orig size", async () => {
-    answer = (url) => {
-      if (url.includes("TweetDetail")) {
+    stub.route = (call) => {
+      if (call.url.includes("TweetDetail")) {
         return json(
           detail_body(
             item(
@@ -198,18 +183,18 @@ describe("resolve", () => {
   });
 
   test("a guest's media-stripped answer is a block, so the saved session can take over", async () => {
-    answer = (url) => {
-      if (url.includes("guest/activate")) {
+    stub.route = (call) => {
+      if (call.url.includes("guest/activate")) {
         return json({ guest_token: "g" });
       }
-      if (url.includes("TweetDetail")) {
+      if (call.url.includes("TweetDetail")) {
         // The guest form of the focal post: text fields, no media list.
-        const stub = {
+        const guest_tweet = {
           __typename: "Tweet",
           rest_id: "1129038424130899969",
           details: { full_text: "Final animation on my Helen phone shots" },
         };
-        return json(detail_body(item(stub)));
+        return json(detail_body(item(guest_tweet)));
       }
       return json({}, 404);
     };
@@ -217,26 +202,26 @@ describe("resolve", () => {
   });
 
   test("a refused session is a block, not a parse failure", async () => {
-    answer = () => json({ errors: [{ message: "Forbidden" }] }, 403);
+    stub.route = () => json({ errors: [{ message: "Forbidden" }] }, 403);
     await expect(
       resolve(STATUS_URL, { cookies: COOKIES }),
     ).rejects.toBeInstanceOf(BlockedError);
   });
 
   test("a rotated query id is re-resolved from the site's chunks", async () => {
-    answer = (url) => {
-      if (url.includes("/x/status/1")) {
+    stub.route = (call) => {
+      if (call.url.includes("/x/status/1")) {
         return new Response(
           '<script src="https://abs.twimg.com/x-web/x-web/assets/abc123.js"></script>',
         );
       }
-      if (url.includes("abs.twimg.com")) {
+      if (new URL(call.url).hostname === "abs.twimg.com") {
         return new Response(
           "x={params:{id:`freshQueryId`,metadata:{},name:`TweetDetail`,operationKind:`query`}}",
         );
       }
-      if (url.includes("TweetDetail")) {
-        if (url.includes("freshQueryId")) {
+      if (call.url.includes("TweetDetail")) {
+        if (call.url.includes("freshQueryId")) {
           return json(
             detail_body(
               item(
@@ -253,12 +238,14 @@ describe("resolve", () => {
     };
     const media = await resolve(STATUS_URL, { cookies: COOKIES });
     expect(media.meta.platform).toBe("twitter");
-    expect(calls.filter((u) => u.includes("freshQueryId")).length).toBe(1);
+    expect(
+      stub.calls.filter((c) => c.url.includes("freshQueryId")).length,
+    ).toBe(1);
   });
 
   test("a post without media is a parse error", async () => {
-    answer = (url) =>
-      url.includes("TweetDetail")
+    stub.route = (call) =>
+      call.url.includes("TweetDetail")
         ? json(detail_body(item(tweet_result({}))))
         : json({}, 404);
     await expect(
@@ -301,8 +288,8 @@ describe("resolve", () => {
         },
       },
     };
-    answer = (url) =>
-      url.includes("TweetDetail")
+    stub.route = (call) =>
+      call.url.includes("TweetDetail")
         ? json(detail_body(item(focal)))
         : json({}, 404);
     const media = await resolve(STATUS_URL, { cookies: COOKIES });
@@ -371,8 +358,8 @@ describe("listTwitterThread", () => {
       rest_id: "3000",
       self_thread: { id_str: "999" },
     };
-    answer = (url) =>
-      url.includes("TweetDetail")
+    stub.route = (call) =>
+      call.url.includes("TweetDetail")
         ? json(detail_body(item(root), thread_module(chained, other)))
         : json({}, 404);
     const posts = await listTwitterThread(STATUS_URL, { cookies: COOKIES });
@@ -401,8 +388,8 @@ describe("listTwitterThread", () => {
       }),
       self_thread: { id_str: "100" },
     };
-    answer = (url) =>
-      url.includes("TweetDetail")
+    stub.route = (call) =>
+      call.url.includes("TweetDetail")
         ? json(detail_body(item(root), item(focal)))
         : json({}, 404);
     const posts = await listTwitterThread(STATUS_URL, { cookies: COOKIES });
@@ -472,9 +459,9 @@ describe("listTwitterPosts", () => {
         },
       },
     };
-    answer = (url) => {
-      if (url.includes("UserOriginalsTimeline")) {
-        expect(url).toContain("screenName%22%3A%22nasa");
+    stub.route = (call) => {
+      if (call.url.includes("UserOriginalsTimeline")) {
+        expect(call.url).toContain("screenName%22%3A%22nasa");
         return json(user_body(item(tweet), item(other), cursor_entry));
       }
       return json({}, 404);
@@ -490,29 +477,63 @@ describe("listTwitterPosts", () => {
   });
 
   test("a cursor continues the page", async () => {
-    calls.length = 0;
-    answer = (url) =>
-      url.includes("UserOriginalsTimeline") ? json(user_body()) : json({}, 404);
+    stub.calls.length = 0;
+    stub.route = (call) =>
+      call.url.includes("UserOriginalsTimeline")
+        ? json(user_body())
+        : json({}, 404);
     const page = await listTwitterPosts("nasa", {
       cookies: COOKIES,
       cursor: "NEXT",
     });
     expect(page.cursor).toBeUndefined();
     expect(
-      calls.some(
-        (u) =>
-          u.includes("UserOriginalsTimeline") &&
-          u.includes("cursor%22%3A%22NEXT"),
+      stub.calls.some(
+        (call) =>
+          call.url.includes("UserOriginalsTimeline") &&
+          call.url.includes("cursor%22%3A%22NEXT"),
       ),
     ).toBe(true);
   });
 
   test("posts without media are left out", async () => {
-    answer = (url) =>
-      url.includes("UserOriginalsTimeline")
+    stub.route = (call) =>
+      call.url.includes("UserOriginalsTimeline")
         ? json(user_body(item(tweet_result({}))))
         : json({}, 404);
     const page = await listTwitterPosts("nasa", { cookies: COOKIES });
     expect(page.posts).toEqual([]);
+  });
+});
+
+describe("the login probe", () => {
+  test("a resolvable tweet means the session works", async () => {
+    // The probe resolves tweet 20, the first tweet ever posted.
+    stub.route = (call) =>
+      call.url.includes("TweetDetail")
+        ? json(
+            detail_body(
+              item(
+                tweet_result(
+                  { extended_entities: { media: [VIDEO_MEDIA] } },
+                  "20",
+                ),
+              ),
+            ),
+          )
+        : json({}, 404);
+    await expect(twitterSessionWorks(COOKIES)).resolves.toBe(true);
+  });
+
+  test("a refused probe answers false instead of throwing", async () => {
+    stub.route = () => json({ errors: [{ message: "Forbidden" }] }, 403);
+    await expect(twitterSessionWorks(COOKIES)).resolves.toBe(false);
+  });
+
+  test("a network failure is not a session verdict", async () => {
+    stub.route = () => new Response("down", { status: 503 });
+    await expect(twitterSessionWorks(COOKIES)).rejects.toBeInstanceOf(
+      NetworkError,
+    );
   });
 });
