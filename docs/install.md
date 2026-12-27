@@ -16,10 +16,11 @@ Then run `downloader --version`. The same command updates an installed copy.
 
 ## What the script installs
 
-With Node 22.13 or newer on your `PATH`, `install.sh` installs an 80 KB Node
-script. Otherwise it installs a standalone binary, about 100 MB because it
-carries the Bun runtime. `install.ps1` always installs the standalone
-`downloader.exe`. Both scripts take the files from the newest `downloader-cli`
+With Node 26 or newer on your `PATH`, `install.sh` installs a 140 KB Node
+script. Node 22 from 22.22.2 and Node 24 from 24.15 also work. Otherwise it
+installs a standalone binary, about 100 MB because it carries the Bun runtime.
+`install.ps1` always installs the standalone `downloader.exe`. Both scripts take
+the files from the newest `downloader-cli`
 [release](https://github.com/risinghq/downloader/releases) and check them
 against its `SHA256SUMS` before they install.
 

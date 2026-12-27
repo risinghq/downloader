@@ -3,15 +3,17 @@
   "entry": ["packages/core/bunup.config.ts"],
   "ignoreBinaries": ["oxfmt", "oxlint"],
   "rules": {
-    "unused-exports": "error",
-    "unused-files": "error",
-    "unused-dependencies": "error",
-    "unused-dev-dependencies": "error",
-    "unused-types": "error",
-    "unresolved-imports": "error",
-    "unlisted-dependencies": "error",
-    "unlisted-binaries": "error",
-    "circular-dependencies": "error",
-    "duplicate-exports": "error"
+    "unused-export": "error",
+    "unused-file": "error",
+    "unused-dependency": "error",
+    "unused-dev-dependency": "error",
+    "unused-type": "error",
+    "unused-class-member": "error",
+    "unused-enum-member": "error",
+    "unresolved-import": "error",
+    "unlisted-dependency": "error",
+    "unlisted-binary": "error",
+    "circular-dependency": "error",
+    "duplicate-export": "error"
   }
 }

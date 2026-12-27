@@ -1,7 +1,7 @@
 #!/bin/sh
-# Installs downloader from a GitHub release. With Node 22.13 or newer on PATH it
-# installs the 80 KB Node script; otherwise the standalone binary, which embeds
-# the Bun runtime and is about 100 MB.
+# Installs downloader from a GitHub release. With a Node on PATH that node_fits
+# accepts it installs the 140 KB Node script; otherwise the standalone binary,
+# which embeds the Bun runtime and is about 100 MB.
 #   DOWNLOADER_VERSION  release to install, such as 0.3.0 (default: newest)
 #   DOWNLOADER_BIN_DIR  directory to install into (default: ~/.local/bin)
 #   DOWNLOADER_BINARY   set to 1 to install the binary even when Node is present
@@ -15,10 +15,18 @@ fail() {
   exit 1
 }
 
-# node_fits succeeds when node is on PATH at 22.13 or newer.
+# node_fits succeeds when the node on PATH satisfies "engines" in package.json:
+# ^22.22.2 || ^24.15.0 || >=26.0.0.
 node_fits() {
   command -v node >/dev/null 2>&1 || return 1
-  node -e 'const [a, b] = process.versions.node.split(".").map(Number); process.exit(a > 22 || (a === 22 && b >= 13) ? 0 : 1)' 2>/dev/null
+  node -e '
+    const [major, minor, patch] = process.versions.node.split(".").map(Number);
+    const fits =
+      major >= 26 ||
+      (major === 24 && minor >= 15) ||
+      (major === 22 && (minor > 22 || (minor === 22 && patch >= 2)));
+    process.exit(fits ? 0 : 1);
+  ' 2>/dev/null
 }
 
 # The repository releases two packages, so GitHub's "latest" may be the
@@ -45,12 +53,12 @@ else
   case "$(uname -s)" in
     Linux) os=linux ;;
     Darwin) os=darwin ;;
-    *) fail "no binary for $(uname -s); install Node 22.13 or newer, or take downloader-windows-x64.zip from https://github.com/$repo/releases" ;;
+    *) fail "no binary for $(uname -s); install Node 26 or newer, or take downloader-windows-x64.zip from https://github.com/$repo/releases" ;;
   esac
   case "$(uname -m)" in
     x86_64 | amd64) arch=x64 ;;
     aarch64 | arm64) arch=arm64 ;;
-    *) fail "no binary for $(uname -m); install Node 22.13 or newer" ;;
+    *) fail "no binary for $(uname -m); install Node 26 or newer" ;;
   esac
   asset="downloader-$os-$arch.tar.gz"
   member=downloader

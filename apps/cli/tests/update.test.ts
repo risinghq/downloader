@@ -9,6 +9,7 @@ import {
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { stripVTControlCharacters } from "node:util";
 import pkg from "../package.json" with { type: "json" };
 
 const { main } = await import("../src/main.ts");
@@ -29,7 +30,6 @@ const tty = { stdin: process.stdin.isTTY, stderr: process.stderr.isTTY };
 
 beforeAll(() => {
   process.env["DOWNLOADER_CONFIG_DIR"] = root;
-  process.env["NO_COLOR"] = "1";
   delete process.env["CI"];
   delete process.env["DOWNLOADER_NO_UPDATE_CHECK"];
   // The notice is for a person at a terminal.
@@ -75,7 +75,8 @@ async function run(...args: string[]) {
   }) as typeof process.stderr.write;
   try {
     const code = await main(["whoami", ...args]);
-    return { code, stderr: chunks.join("") };
+    // The faked terminal reports no color depth, so NO_COLOR may not apply.
+    return { code, stderr: stripVTControlCharacters(chunks.join("")) };
   } finally {
     process.stderr.write = write;
   }

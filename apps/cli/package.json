@@ -38,12 +38,12 @@
     "typecheck": "bun x tsc -p tsconfig.json --noEmit"
   },
   "devDependencies": {
-    "@inquirer/prompts": "^8.8.1",
+    "@inquirer/prompts": "^10.0.3",
     "@totallynotdavid/downloader": "workspace:*",
     "@totallynotdavid/downloader-shared": "workspace:*",
     "yocto-spinner": "^1.2.2"
   },
   "engines": {
-    "node": ">=22.13"
+    "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
   }
 }
