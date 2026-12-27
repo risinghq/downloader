@@ -2,7 +2,14 @@
 // cassettes, so these tests answer fetch with the shapes Instagram sends to a
 // logged-in browser.
 
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  test,
+} from "bun:test";
 import {
   BlockedError,
   getInstagramViewer,
@@ -12,6 +19,7 @@ import {
   listInstagramSaved,
   ParseError,
 } from "../../src/index.ts";
+import { type Call, type Stub, install_stub } from "../support/stub.ts";
 
 const SESSION = { sessionid: "4242%3Aabc%3A1", csrftoken: "csrf" };
 const HOME = [
@@ -20,10 +28,16 @@ const HOME = [
   '["PolarisViewer",[],{"data":{"id":"4242","username":"viewer"}}]',
 ].join("");
 
-type Call = { url: string; headers: Headers; form: URLSearchParams };
+let stub: Stub;
+beforeAll(() => {
+  stub = install_stub();
+});
+afterAll(() => stub.restore());
+beforeEach(() => {
+  stub.calls.length = 0;
+});
 
-let calls: Call[] = [];
-let installed: typeof fetch;
+const form = (call: Call) => new URLSearchParams(call.body);
 
 function node(code: string) {
   return {
@@ -45,51 +59,30 @@ function connection(codes: string[], end_cursor: string | null) {
   };
 }
 
-function serve(home: Response | (() => Response)) {
-  globalThis.fetch = (async (
-    input: string | URL | Request,
-    init?: RequestInit,
-  ) => {
-    const url = String(input);
-    calls.push({
-      url,
-      headers: new Headers(init?.headers),
-      form: new URLSearchParams(init?.body ? String(init.body) : ""),
-    });
-    if (url === "https://www.instagram.com/") {
-      return typeof home === "function" ? home() : home.clone();
-    }
-    const form = calls.at(-1)?.form;
-    const variables = JSON.parse(form?.get("variables") ?? "{}");
+function serve(page: () => Response) {
+  stub.route = (call) => {
+    if (call.url === "https://www.instagram.com/") return page();
+    const variables = JSON.parse(form(call).get("variables") ?? "{}");
     return Response.json(
       variables.after
         ? connection(["C3"], null)
         : connection(["C1", "C2"], "next"),
     );
-  }) as typeof fetch;
+  };
 }
-
-beforeEach(() => {
-  calls = [];
-  installed = globalThis.fetch;
-});
-
-afterEach(() => {
-  globalThis.fetch = installed;
-});
 
 describe("signed-in listing", () => {
   test("pages with the session tokens and the viewer as actor", async () => {
-    serve(new Response(HOME));
+    serve(() => new Response(HOME));
     const first = await listInstagramPosts("natgeo", { cookies: SESSION });
     expect(first.posts.map((p) => p.shortcode)).toEqual(["C1", "C2"]);
     expect(first.posts[0]?.thumbnail).toBe("https://cdn.test/C1.jpg");
     expect(first.cursor).toBe("session:next");
 
-    const query = calls[1] as Call;
-    expect(query.form.get("fb_dtsg")).toBe("dtsg-1");
-    expect(query.form.get("lsd")).toBe("lsd-1");
-    expect(query.form.get("av")).toBe("4242");
+    const query = stub.calls[1] as Call;
+    expect(form(query).get("fb_dtsg")).toBe("dtsg-1");
+    expect(form(query).get("lsd")).toBe("lsd-1");
+    expect(form(query).get("av")).toBe("4242");
     expect(query.headers.get("x-csrftoken")).toBe("csrf");
     expect(query.headers.get("sec-fetch-site")).toBe("same-origin");
     expect(query.headers.get("referer")).toBe(
@@ -105,15 +98,15 @@ describe("signed-in listing", () => {
   });
 
   test("a bare sessionid gains the ds_user_id it starts with", async () => {
-    serve(new Response(HOME));
+    serve(() => new Response(HOME));
     await getInstagramViewer({ cookies: { sessionid: "4242%3Aabc" } });
-    expect(calls[0]?.headers.get("cookie")).toBe(
+    expect(stub.calls[0]?.headers.get("cookie")).toBe(
       "sessionid=4242%3Aabc; ds_user_id=4242",
     );
   });
 
   test("a cursor does not cross session modes", async () => {
-    serve(new Response(HOME));
+    serve(() => new Response(HOME));
     const signed_out = listInstagramPosts("natgeo", {
       cookies: SESSION,
       cursor: "123:abc",
@@ -121,7 +114,7 @@ describe("signed-in listing", () => {
     await expect(signed_out).rejects.toBeInstanceOf(ParseError);
     const signed_in = listInstagramPosts("natgeo", { cursor: "session:abc" });
     await expect(signed_in).rejects.toBeInstanceOf(ParseError);
-    expect(calls).toEqual([]);
+    expect(stub.calls).toEqual([]);
   });
 });
 
@@ -140,16 +133,16 @@ describe("signed-in failures", () => {
   });
 
   test("a page without tokens means the session expired", async () => {
-    serve(new Response("<html>signed out</html>"));
+    serve(() => new Response("<html>signed out</html>"));
     await expect(getInstagramViewer({ cookies: SESSION })).rejects.toThrow(
       /expired/,
     );
   });
 
   test("no sessionid is refused before any request", async () => {
-    serve(new Response(HOME));
+    serve(() => new Response(HOME));
     await expect(getInstagramViewer({})).rejects.toBeInstanceOf(BlockedError);
-    expect(calls).toEqual([]);
+    expect(stub.calls).toEqual([]);
   });
 });
 
@@ -164,21 +157,12 @@ function feed(codes: string[], next: string | null) {
 }
 
 function serve_saved() {
-  globalThis.fetch = (async (
-    input: string | URL | Request,
-    init?: RequestInit,
-  ) => {
-    const url = String(input);
-    calls.push({
-      url,
-      headers: new Headers(init?.headers),
-      form: new URLSearchParams(),
-    });
-    if (url === "https://www.instagram.com/") return new Response(HOME);
-    return url.includes("max_id=")
+  stub.route = (call) => {
+    if (call.url === "https://www.instagram.com/") return new Response(HOME);
+    return call.url.includes("max_id=")
       ? feed(["S3"], null)
       : feed(["S1", "S2"], "next/=");
-  }) as typeof fetch;
+  };
 }
 
 describe("saved posts", () => {
@@ -191,19 +175,19 @@ describe("saved posts", () => {
     expect(first.posts.map((p) => p.shortcode)).toEqual(["S1", "S2"]);
     expect(first.posts[0]?.media?.[0]?.url).toBe("https://cdn.test/S1.jpg");
     expect(first.cursor).toBe("next/=");
-    expect(calls.map((c) => c.url)).toEqual([
+    expect(stub.calls.map((c) => c.url)).toEqual([
       "https://www.instagram.com/",
       "https://www.instagram.com/api/v1/feed/saved/posts/",
     ]);
 
-    calls = [];
+    stub.calls.length = 0;
     const next = await listInstagramSaved("viewer", {
       cookies: SESSION,
       cursor: "next/=",
     });
     expect(next.posts.map((p) => p.shortcode)).toEqual(["S3"]);
     expect(next.cursor).toBeUndefined();
-    expect(calls.map((c) => c.url)).toEqual([
+    expect(stub.calls.map((c) => c.url)).toEqual([
       "https://www.instagram.com/api/v1/feed/saved/posts/?max_id=next%2F%3D",
     ]);
   });
@@ -226,15 +210,15 @@ describe("saved posts", () => {
       views: 40,
       timestamp: 1700,
     });
-    expect(calls.map((c) => c.url)).toEqual([
+    expect(stub.calls.map((c) => c.url)).toEqual([
       "https://www.instagram.com/",
       "https://www.instagram.com/api/v1/feed/saved/posts/",
     ]);
   });
 
   test("a post without an author is skipped and collection IDs are kept", async () => {
-    globalThis.fetch = (async (input: string | URL | Request) => {
-      if (String(input) === "https://www.instagram.com/") {
+    stub.route = (call) => {
+      if (call.url === "https://www.instagram.com/") {
         return new Response(HOME);
       }
       const dead = { ...node("D1"), user: undefined };
@@ -246,7 +230,7 @@ describe("saved posts", () => {
         ],
         more_available: false,
       });
-    }) as typeof fetch;
+    };
     const { posts } = await listInstagramSaved("viewer", { cookies: SESSION });
     expect(posts.map((p) => [p.shortcode, p.collections])).toEqual([
       ["S1", ["11", "22"]],
@@ -268,7 +252,7 @@ describe("saved posts", () => {
     });
     expect(first.cursor).toBe("next/=");
     expect(next.posts.map((p) => p.shortcode)).toEqual(["S3"]);
-    expect(calls.map((c) => c.url)).toEqual([
+    expect(stub.calls.map((c) => c.url)).toEqual([
       "https://www.instagram.com/",
       "https://www.instagram.com/api/v1/feed/collection/179/posts/",
       "https://www.instagram.com/api/v1/feed/collection/179/posts/?max_id=next%2F%3D",
@@ -282,14 +266,16 @@ describe("saved posts", () => {
       collection: "../saved",
     });
     await expect(bad).rejects.toBeInstanceOf(ParseError);
-    expect(calls).toEqual([]);
+    expect(stub.calls).toEqual([]);
   });
 
   test("another account's saved posts are refused before the feed", async () => {
     serve_saved();
     const other = listInstagramSaved("natgeo", { cookies: SESSION });
     await expect(other).rejects.toThrow(/visible only to that account/);
-    expect(calls.map((c) => c.url)).toEqual(["https://www.instagram.com/"]);
+    expect(stub.calls.map((c) => c.url)).toEqual([
+      "https://www.instagram.com/",
+    ]);
   });
 
   test("no session is refused before any request", async () => {
@@ -297,7 +283,7 @@ describe("saved posts", () => {
     await expect(listInstagramSaved("viewer")).rejects.toBeInstanceOf(
       BlockedError,
     );
-    expect(calls).toEqual([]);
+    expect(stub.calls).toEqual([]);
   });
 });
 
@@ -316,18 +302,9 @@ function comment(pk: string, replies = 0) {
 }
 
 function serve_comments() {
-  globalThis.fetch = (async (
-    input: string | URL | Request,
-    init?: RequestInit,
-  ) => {
-    const url = String(input);
-    calls.push({
-      url,
-      headers: new Headers(init?.headers),
-      form: new URLSearchParams(),
-    });
-    const later = url.includes("min_id=");
-    if (url.includes("/child_comments/")) {
+  stub.route = (call) => {
+    const later = call.url.includes("min_id=");
+    if (call.url.includes("/child_comments/")) {
       return Response.json(
         later
           ? {
@@ -346,7 +323,7 @@ function serve_comments() {
         ? { comments: [comment("2")] }
         : { comments: [comment("1", 2)], next_min_id: "c/=" },
     );
-  }) as typeof fetch;
+  };
 }
 
 describe("comments", () => {
@@ -372,7 +349,10 @@ describe("comments", () => {
     expect(next.cursor).toBeUndefined();
     const base =
       "https://www.instagram.com/api/v1/media/64/comments/?can_support_threading=true&permalink_enabled=false";
-    expect(calls.map((c) => c.url)).toEqual([base, `${base}&min_id=c%2F%3D`]);
+    expect(stub.calls.map((c) => c.url)).toEqual([
+      base,
+      `${base}&min_id=c%2F%3D`,
+    ]);
   });
 
   test("pages one comment's replies and names the parent", async () => {
@@ -386,7 +366,7 @@ describe("comments", () => {
     });
     expect(next.comments.map((c) => c.id)).toEqual(["13"]);
     expect(next.cursor).toBeUndefined();
-    expect(calls.map((c) => c.url)).toEqual([
+    expect(stub.calls.map((c) => c.url)).toEqual([
       "https://www.instagram.com/api/v1/media/64/comments/1/child_comments/",
       "https://www.instagram.com/api/v1/media/64/comments/1/child_comments/?min_id=r%2F%3D",
     ]);
@@ -402,6 +382,6 @@ describe("comments", () => {
         cookies: SESSION,
       }),
     ).rejects.toBeInstanceOf(ParseError);
-    expect(calls).toEqual([]);
+    expect(stub.calls).toEqual([]);
   });
 });
