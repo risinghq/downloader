@@ -66,9 +66,10 @@ session's `auth_token` and `ct0` cookies are required; `ct0` goes in the
 - The conversation also carries the author's self-thread: posts whose
   `self_thread` id matches the thread's first post. `listTwitterThread` reads
   them from the same call; `downloader <url> --thread` downloads them.
-- `listTwitterPosts` lists an account's media posts: `UserByScreenName` maps the
-  handle to a rest_id, `UserTweets` pages the timeline, and the bottom cursor
-  keyed by the rest_id continues it.
+- `listTwitterPosts` lists an account's media posts: `UserOriginalsTimeline`
+  takes the handle as `screenName` and pages the timeline, filtered to the
+  account's own tweets because conversation modules also carry context posts;
+  the `Bottom` cursor entry continues it.
 - Photos come from `pbs.twimg.com/media/` and are fetched at `?name=orig` size.
   A video's `video_info.variants` lists MP4s by bitrate and an HLS playlist; the
   top-bitrate MP4 wins.

@@ -19,8 +19,7 @@ const USER_AGENT =
 // fails validation, so a deploy rotates them without a downloader release.
 const QUERY_IDS: Record<string, string> = {
   TweetDetail: "BD36lCQN4CoTHK5ZsMy-Ug",
-  UserByScreenName: "Gb-d6r0vxPOADdG62OEBpQ",
-  UserTweets: "SXVCYB8XHSS25nzIljNtZA",
+  UserOriginalsTimeline: "JPHh5YxR8-2_Y5zRE0FHrQ",
 };
 
 // The variables and features of a TweetDetail call, matching what the web app
@@ -264,21 +263,22 @@ async function graphql(
 
 type RelayNode = { [key: string]: unknown };
 
-// TweetDetail answers under data.threaded_conversation_with_injections_v2;
-// a profile timeline answers under data.user.result.timeline_v2.timeline.
-// Both carry instructions whose TimelineAddEntries holds the items.
+// TweetDetail answers under data.threaded_conversation_with_injections_v2; a
+// profile timeline answers under user_result_by_screen_name's
+// profile_user_originals_timeline. Both carry instructions whose
+// TimelineAddEntries holds the items.
 function list_entries(body: unknown): RelayNode[] {
   const data = (body as { data?: RelayNode }).data;
   const timeline = ((data?.["threaded_conversation_with_injections_v2"] as
     | RelayNode
     | undefined) ??
-    (
+    ((
       (
-        (data?.["user"] as RelayNode | undefined)?.["result"] as
-          | RelayNode
-          | undefined
-      )?.["timeline_v2"] as RelayNode | undefined
-    )?.["timeline"]) as RelayNode | undefined;
+        (data?.["user_result_by_screen_name"] as RelayNode | undefined)?.[
+          "result"
+        ] as RelayNode | undefined
+      )?.["profile_user_originals_timeline"] as RelayNode | undefined
+    )?.["timeline"] as RelayNode | undefined)) as RelayNode | undefined;
   const instructions = timeline?.["instructions"] as RelayNode[] | undefined;
   const entries: RelayNode[] = [];
   for (const instruction of instructions ?? []) {
@@ -332,12 +332,16 @@ function find_tweet(entries: RelayNode[], id: string): RelayNode | undefined {
   return list_tweets(entries).find((tweet) => tweet["rest_id"] === id);
 }
 
+// Two tweet shapes answer today: TweetDetail's legacy.extended_entities.media
+// and the timeline's top-level media_entities2 — the entities.media the new
+// shape also carries is a stripped form without download URLs, so only the
+// two rich lists count. Both carry the same fields.
 function read_media(tweet: RelayNode): TweetMedia[] {
   const legacy = tweet["legacy"] as RelayNode;
-  const media = (
-    (legacy["extended_entities"] as RelayNode | undefined) ??
-    (legacy["entities"] as RelayNode | undefined)
-  )?.["media"] as RelayNode[] | undefined;
+  const media =
+    ((legacy["extended_entities"] as RelayNode | undefined)?.["media"] as
+      | RelayNode[]
+      | undefined) ?? (tweet["media_entities2"] as RelayNode[] | undefined);
 
   return (media ?? []).flatMap((item): TweetMedia[] => {
     const kind = item["type"] as string;
@@ -362,14 +366,20 @@ function read_media(tweet: RelayNode): TweetMedia[] {
   });
 }
 
+// The timeline answers a newer tweet shape: text and date under details,
+// counts under counts, and the author's name and handle under core — where
+// TweetDetail's shape carries them in legacy.
 function read_tweet(tweet: RelayNode): Tweet {
   const legacy = tweet["legacy"] as RelayNode;
+  const details = tweet["details"] as RelayNode | undefined;
+  const counts = tweet["counts"] as RelayNode | undefined;
   const author = (
     (tweet["core"] as RelayNode | undefined)?.["user_results"] as
       | RelayNode
       | undefined
   )?.["result"] as RelayNode | undefined;
   const authorLegacy = author?.["legacy"] as RelayNode | undefined;
+  const authorCore = author?.["core"] as RelayNode | undefined;
   const views = (tweet["views"] as RelayNode | undefined)?.["count"];
   // A quote embeds the quoted tweet's result; X never nests a quote's quote.
   const quoted = unwrap_tweet(
@@ -378,23 +388,48 @@ function read_tweet(tweet: RelayNode): Tweet {
       | undefined,
   );
   const id = tweet["rest_id"] as string;
-  const handle = (authorLegacy?.["screen_name"] as string) ?? "";
+  const handle =
+    ((authorCore?.["screen_name"] ?? authorLegacy?.["screen_name"]) as
+      | string
+      | undefined) ?? "";
+  // display_text_range cuts the trailing display URL out of the timeline's
+  // full_text.
+  const text = (legacy["full_text"] ?? details?.["full_text"]) as
+    | string
+    | undefined;
+  const range = details?.["display_text_range"] as [number, number] | undefined;
+  const created = legacy["created_at"];
+  const created_ms = details?.["created_at_ms"];
 
   return {
     id,
     url: `${ORIGIN}/${handle}/status/${id}`,
-    text: (legacy["full_text"] as string) ?? "",
+    text: (range ? text?.slice(range[0], range[1]) : text) ?? "",
     handle,
-    author: (authorLegacy?.["name"] as string) ?? "",
-    timestamp: legacy["created_at"]
-      ? Date.parse(legacy["created_at"] as string) / 1000
-      : undefined,
-    likes: legacy["favorite_count"] as number | undefined,
-    replies: legacy["reply_count"] as number | undefined,
-    reposts: legacy["retweet_count"] as number | undefined,
+    author:
+      ((authorCore?.["name"] ?? authorLegacy?.["name"]) as
+        | string
+        | undefined) ?? "",
+    timestamp: created
+      ? Date.parse(created as string) / 1000
+      : typeof created_ms === "number"
+        ? created_ms / 1000
+        : undefined,
+    likes: (legacy["favorite_count"] ?? counts?.["favorite_count"]) as
+      | number
+      | undefined,
+    replies: (legacy["reply_count"] ?? counts?.["reply_count"]) as
+      | number
+      | undefined,
+    reposts: (legacy["retweet_count"] ?? counts?.["retweet_count"]) as
+      | number
+      | undefined,
     views: typeof views === "string" ? Number(views) : undefined,
     media: read_media(tweet),
-    quoted: quoted && quoted["legacy"] ? read_tweet(quoted) : undefined,
+    quoted:
+      quoted && (quoted["legacy"] || quoted["details"])
+        ? read_tweet(quoted)
+        : undefined,
   };
 }
 
@@ -420,7 +455,12 @@ async function fetch_conversation(
   const signed_in = Boolean(options.cookies?.["auth_token"]);
   const body = await graphql(
     "TweetDetail",
-    { focalTweetId: id, ...DETAIL_VARIABLES },
+    {
+      focalTweetId: id,
+      ...DETAIL_VARIABLES,
+      __relay_internal__pv__xclientsfeaturesappviewerisloggedinrelayprovider:
+        signed_in,
+    },
     DETAIL_FEATURES,
     await auth_headers(options),
     options,
@@ -438,93 +478,106 @@ function missing_tweet(signed_in: boolean): never {
   );
 }
 
-// A guest's TweetDetail answers a node stub — entries carry only the Relay id,
-// no legacy body — which is the signal to escalate to the saved session.
+// A guest's TweetDetail now answers the post's text but never its media: a
+// media-empty result under guest headers is the stripped form, not a
+// media-free post, so it too escalates to the saved session.
 export async function fetch_tweet(
   id: string,
   options: ResolveOptions,
 ): Promise<Tweet> {
   const { entries, signed_in } = await fetch_conversation(id, options);
   const tweet = find_tweet(entries, id);
-  if (!tweet) missing_tweet(signed_in);
+  if (!tweet || (!signed_in && read_media(tweet).length === 0)) {
+    missing_tweet(signed_in);
+  }
   return read_tweet(tweet);
 }
 
-// The variables a profile timeline page takes; the call reuses the tweet
-// lookup's feature flag set.
-const USER_VARIABLES = {
-  count: 20,
-  includePromotedContent: false,
-  withQuickPromoteEligibilityTweetFields: true,
-  withVoice: true,
-  withV2Timeline: true,
-};
-
-async function user_id(
+// The variables a profile timeline page takes, matching the signed-in web
+// app's call: screenName resolves the handle inside the operation, so no
+// user-id lookup runs first.
+function user_variables(
   handle: string,
-  headers: Record<string, string>,
-  options: ResolveOptions,
-): Promise<string> {
-  const body = (await graphql(
-    "UserByScreenName",
-    { screen_name: handle, withSafetyModeUserFields: true },
-    { responsive_web_graphql_exclude_directive_enabled: true },
-    headers,
-    options,
-  )) as { data?: { user?: { result?: RelayNode } } };
-  const id = body.data?.user?.result?.["rest_id"];
-  if (typeof id !== "string") {
-    throw new ParseError(`X has no account named ${handle}`, "twitter");
+  cursor: string | undefined,
+  signed_in: boolean,
+): Record<string, unknown> {
+  const variables: Record<string, unknown> = {
+    screenName: handle,
+    count: 20,
+    sortByMostLiked: null,
+    __relay_internal__pv__xclientsfeaturesappviewerisloggedinrelayprovider:
+      signed_in,
+  };
+  if (cursor) variables["cursor"] = cursor;
+  for (const [key, value] of Object.entries(DETAIL_VARIABLES)) {
+    if (key.startsWith("__relay_internal__pv__") && !(key in variables)) {
+      variables[key] = value;
+    }
   }
-  return id;
+  return variables;
 }
 
-// One page of an account's posts: UserTweets' entries, deduplicated because a
-// pinned post also appears in chronology, and the bottom cursor keyed by the
-// account's rest_id like the Instagram listing keys its cursor.
+// One page of an account's posts: UserOriginalsTimeline's entries, filtered to
+// the account's own handle because conversation modules also carry other
+// authors' context tweets, and the Bottom cursor entry continues the page.
 export async function list_user_posts(
   handle: string,
   options: ResolveOptions & { cursor?: string },
 ): Promise<{ tweets: Tweet[]; cursor: string | undefined }> {
   const headers = await auth_headers(options);
-  const [saved_id, token] = (options.cursor ?? "").split(":", 2);
-  const id =
-    token && saved_id ? saved_id : await user_id(handle, headers, options);
-
   const body = (await graphql(
-    "UserTweets",
-    {
-      userId: id,
-      ...(token ? { cursor: token } : {}),
-      ...USER_VARIABLES,
-    },
-    DETAIL_FEATURES,
+    "UserOriginalsTimeline",
+    user_variables(
+      handle,
+      options.cursor,
+      Boolean(options.cookies?.["auth_token"]),
+    ),
+    {},
     headers,
     options,
   )) as { data?: RelayNode };
   if (!body.data) missing_tweet(Boolean(options.cookies?.["auth_token"]));
 
   const entries = list_entries(body);
+  const signed_in = Boolean(options.cookies?.["auth_token"]);
   const seen = new Set<string>();
+  const own = handle.toLowerCase();
   const tweets = list_tweets(entries).filter((tweet) => {
-    const rest_id = tweet["rest_id"] as string;
-    if (seen.has(rest_id)) return false;
+    const rest_id = tweet["rest_id"] as string | undefined;
+    const author = (
+      (tweet["core"] as RelayNode | undefined)?.["user_results"] as
+        | RelayNode
+        | undefined
+    )?.["result"] as RelayNode | undefined as RelayNode | undefined;
+    const name = ((author?.["core"] as RelayNode | undefined)?.[
+      "screen_name"
+    ] ?? (author?.["legacy"] as RelayNode | undefined)?.["screen_name"]) as
+      | string
+      | undefined;
+    if (!rest_id || seen.has(rest_id) || name?.toLowerCase() !== own) {
+      return false;
+    }
     seen.add(rest_id);
     return true;
   });
 
   const bottom = entries.find(
     (entry) =>
-      typeof (entry as { entryId?: string }).entryId === "string" &&
-      (entry as { entryId: string }).entryId.startsWith("cursor-bottom"),
+      ((entry as { content?: RelayNode }).content?.["cursor_type"] as
+        | string
+        | undefined) === "Bottom",
   );
-  const next = (bottom as RelayNode | undefined)?.["content"] as
-    | RelayNode
-    | undefined;
-  const value = next?.["value"];
+  const value = (
+    (bottom as RelayNode | undefined)?.["content"] as RelayNode | undefined
+  )?.["value"];
+  const read = tweets.map(read_tweet);
+  // A guest page never carries media; an all-empty one is the stripped form.
+  if (!signed_in && read.every((tweet) => tweet.media.length === 0)) {
+    missing_tweet(false);
+  }
   return {
-    tweets: tweets.map(read_tweet),
-    cursor: typeof value === "string" ? `${id}:${value}` : undefined,
+    tweets: read,
+    cursor: typeof value === "string" ? value : undefined,
   };
 }
 
@@ -542,13 +595,17 @@ export async function list_thread(
     ((focal["self_thread"] as RelayNode | undefined)?.["id_str"] as
       | string
       | undefined) ?? id;
-  return tweets
+  const posts = tweets
     .filter(
       (tweet) =>
         tweet["rest_id"] === root ||
         (tweet["self_thread"] as RelayNode | undefined)?.["id_str"] === root,
     )
     .map(read_tweet);
+  if (!signed_in && posts.every((tweet) => tweet.media.length === 0)) {
+    missing_tweet(false);
+  }
+  return posts;
 }
 
 // The login flow's probe: the session is good when a public tweet resolves.
