@@ -27,7 +27,7 @@ function Install-Downloader {
   $arch = $env:PROCESSOR_ARCHITEW6432
   if (-not $arch) { $arch = $env:PROCESSOR_ARCHITECTURE }
   if ($arch -and $arch -ne 'AMD64') {
-    throw "no binary for $arch; take downloader-cli.tgz from https://github.com/$repo/releases and run it with Node 22.13 or newer"
+    throw "no binary for $arch; take downloader-cli.tgz from https://github.com/$repo/releases and run it with Node 26 or newer"
   }
 
   $asset = 'downloader-windows-x64.zip'

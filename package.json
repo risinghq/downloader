@@ -11,15 +11,15 @@
   "scripts": {
     "check": "bun run lint && bun run --filter './packages/core' check && bun run --filter './packages/shared' check && bun run --filter './apps/cli' check",
     "fix": "oxlint --fix && oxfmt",
-    "lint": "oxlint && oxfmt --check && fallow dead-code",
+    "lint": "oxlint && oxfmt --check && fallow dead-code && fallow architecture",
     "test": "bun run --filter './packages/*' --filter './apps/cli' test",
     "site": "bun run --filter './site' build",
     "site:deploy": "bun run --filter './site' deploy"
   },
   "devDependencies": {
-    "@types/bun": "^1.4.5",
-    "@types/node": "^26.6.11",
-    "fallow": "^3.56.0",
-    "typescript": "7.0.2"
+    "@types/bun": "^1.5.0",
+    "@types/node": "^26.6.12",
+    "fallow": "^4.1.0",
+    "typescript": "7.1.2"
   }
 }
