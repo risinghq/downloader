@@ -1,5 +1,9 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { BlockedError, ParseError } from "../../src/errors.ts";
+import {
+  listTwitterPosts,
+  listTwitterThread,
+} from "../../src/extractors/twitter-posts.ts";
 import { resolve } from "../../src/resolve.ts";
 
 // X answers TweetDetail with a bare node id for guests and the tweet for a
@@ -7,7 +11,9 @@ import { resolve } from "../../src/resolve.ts";
 // responses are shaped like the Relay answers observed live, and the fetch
 // stub stands in for api.x.com and x.com.
 
-function tweet_result(over: Record<string, unknown> = {}): unknown {
+function tweet_result(
+  over: Record<string, unknown> = {},
+): Record<string, unknown> {
   return {
     __typename: "Tweet",
     rest_id: "1129038424130899969",
@@ -32,25 +38,27 @@ function tweet_result(over: Record<string, unknown> = {}): unknown {
   };
 }
 
-function detail_body(result: unknown): unknown {
+function item(content: unknown): unknown {
+  return {
+    entryId: "tweet-x",
+    content: {
+      __typename: "TimelineTimelineItem",
+      itemContent: {
+        __typename: "TimelineTweet",
+        tweet_results: { result: content },
+      },
+    },
+  };
+}
+
+function detail_body(...entries: unknown[]): unknown {
   return {
     data: {
       threaded_conversation_with_injections_v2: {
         instructions: [
           {
             type: "TimelineAddEntries",
-            entries: [
-              {
-                entryId: "tweet-1",
-                content: {
-                  __typename: "TimelineTimelineItem",
-                  itemContent: {
-                    __typename: "TimelineTweet",
-                    tweet_results: { result },
-                  },
-                },
-              },
-            ],
+            entries,
           },
         ],
       },
@@ -121,7 +129,7 @@ describe("resolve", () => {
       if (url.includes("TweetDetail")) {
         return json(
           detail_body(
-            tweet_result({ extended_entities: { media: [VIDEO_MEDIA] } }),
+            item(tweet_result({ extended_entities: { media: [VIDEO_MEDIA] } })),
           ),
         );
       }
@@ -153,20 +161,22 @@ describe("resolve", () => {
       if (url.includes("TweetDetail")) {
         return json(
           detail_body(
-            tweet_result({
-              extended_entities: {
-                media: [
-                  {
-                    type: "photo",
-                    media_url_https: "https://pbs.twimg.com/media/one.jpg",
-                  },
-                  {
-                    type: "photo",
-                    media_url_https: "https://pbs.twimg.com/media/two.jpg",
-                  },
-                ],
-              },
-            }),
+            item(
+              tweet_result({
+                extended_entities: {
+                  media: [
+                    {
+                      type: "photo",
+                      media_url_https: "https://pbs.twimg.com/media/one.jpg",
+                    },
+                    {
+                      type: "photo",
+                      media_url_https: "https://pbs.twimg.com/media/two.jpg",
+                    },
+                  ],
+                },
+              }),
+            ),
           ),
         );
       }
@@ -197,13 +207,7 @@ describe("resolve", () => {
           __typename: "TweetResults",
           rest_id: "1129038424130899969",
         };
-        return json(
-          detail_body({
-            __typename: "TweetResults",
-            result: stub,
-            tweet_results: undefined,
-          }),
-        );
+        return json(detail_body(item(stub)));
       }
       return json({}, 404);
     };
@@ -233,9 +237,11 @@ describe("resolve", () => {
         if (url.includes("freshQueryId")) {
           return json(
             detail_body(
-              tweet_result({
-                extended_entities: { media: [VIDEO_MEDIA] },
-              }),
+              item(
+                tweet_result({
+                  extended_entities: { media: [VIDEO_MEDIA] },
+                }),
+              ),
             ),
           );
         }
@@ -251,7 +257,7 @@ describe("resolve", () => {
   test("a post without media is a parse error", async () => {
     answer = (url) =>
       url.includes("TweetDetail")
-        ? json(detail_body(tweet_result({})))
+        ? json(detail_body(item(tweet_result({}))))
         : json({}, 404);
     await expect(
       resolve(STATUS_URL, { cookies: COOKIES }),
@@ -262,5 +268,229 @@ describe("resolve", () => {
     await expect(
       resolve("https://x.com/nasa", { cookies: COOKIES }),
     ).rejects.toBeInstanceOf(ParseError);
+  });
+
+  test("a quote adds the quoted post's media after the post's own", async () => {
+    const quoted = tweet_result({});
+    (quoted as Record<string, unknown>)["rest_id"] = "999";
+    const focal = tweet_result({
+      extended_entities: {
+        media: [
+          {
+            type: "photo",
+            media_url_https: "https://pbs.twimg.com/media/f.jpg",
+          },
+        ],
+      },
+    });
+    (focal as Record<string, unknown>)["quoted_status_result"] = {
+      result: {
+        ...quoted,
+        legacy: {
+          ...(quoted as { legacy: object }).legacy,
+          extended_entities: {
+            media: [
+              {
+                type: "photo",
+                media_url_https: "https://pbs.twimg.com/media/q.jpg",
+              },
+            ],
+          },
+        },
+      },
+    };
+    answer = (url) =>
+      url.includes("TweetDetail")
+        ? json(detail_body(item(focal)))
+        : json({}, 404);
+    const media = await resolve(STATUS_URL, { cookies: COOKIES });
+    expect(media.urls).toEqual([
+      {
+        type: "image",
+        url: "https://pbs.twimg.com/media/f.jpg?name=orig",
+        filename: "twitter-1129038424130899969-1.jpg",
+      },
+      {
+        type: "image",
+        url: "https://pbs.twimg.com/media/q.jpg?name=orig",
+        filename: "twitter-999-1.jpg",
+      },
+    ]);
+  });
+});
+
+// A conversation module carries replies one level deeper than timeline items.
+function thread_module(...tweets: unknown[]): unknown {
+  return {
+    entryId: "conversationthread-1",
+    content: {
+      __typename: "TimelineTimelineModule",
+      items: tweets.map((result) => ({
+        entryId: "x",
+        item: {
+          itemContent: {
+            __typename: "TimelineTweet",
+            tweet_results: { result },
+          },
+        },
+      })),
+    },
+  };
+}
+
+describe("listTwitterThread", () => {
+  test("returns the self-thread's media posts in order", async () => {
+    const root = tweet_result({
+      extended_entities: {
+        media: [
+          {
+            type: "photo",
+            media_url_https: "https://pbs.twimg.com/media/root.jpg",
+          },
+        ],
+      },
+    });
+    const chained = {
+      ...tweet_result({
+        extended_entities: {
+          media: [
+            {
+              type: "photo",
+              media_url_https: "https://pbs.twimg.com/media/next.jpg",
+            },
+          ],
+        },
+      }),
+      rest_id: "2000",
+      self_thread: { id_str: "1129038424130899969" },
+    };
+    const other = {
+      ...tweet_result({}),
+      rest_id: "3000",
+      self_thread: { id_str: "999" },
+    };
+    answer = (url) =>
+      url.includes("TweetDetail")
+        ? json(detail_body(item(root), thread_module(chained, other)))
+        : json({}, 404);
+    const posts = await listTwitterThread(STATUS_URL, { cookies: COOKIES });
+    expect(posts.map((post) => post.shortcode)).toEqual([
+      "1129038424130899969",
+      "2000",
+    ]);
+    expect(posts[1]?.resolved?.urls?.[0]?.filename).toBe("twitter-2000-1.jpg");
+  });
+
+  test("a focal post that is a reply takes its thread's root", async () => {
+    const root = {
+      ...tweet_result({}),
+      rest_id: "100",
+    };
+    const focal = {
+      ...tweet_result({
+        extended_entities: {
+          media: [
+            {
+              type: "photo",
+              media_url_https: "https://pbs.twimg.com/media/focal.jpg",
+            },
+          ],
+        },
+      }),
+      self_thread: { id_str: "100" },
+    };
+    answer = (url) =>
+      url.includes("TweetDetail")
+        ? json(detail_body(item(root), item(focal)))
+        : json({}, 404);
+    const posts = await listTwitterThread(STATUS_URL, { cookies: COOKIES });
+    expect(posts.map((post) => post.shortcode)).toEqual([
+      "1129038424130899969",
+    ]);
+  });
+});
+
+function user_body(...entries: unknown[]): unknown {
+  return {
+    data: {
+      user: {
+        result: {
+          timeline_v2: {
+            timeline: {
+              instructions: [{ type: "TimelineAddEntries", entries }],
+            },
+          },
+        },
+      },
+    },
+  };
+}
+
+describe("listTwitterPosts", () => {
+  const cursor_entry = {
+    entryId: "cursor-bottom-0",
+    content: {
+      __typename: "TimelineTimelineCursor",
+      entryType: "TimelineTimelineCursor",
+      value: "NEXT",
+    },
+  };
+
+  test("resolves the handle once and keys the cursor by the rest_id", async () => {
+    const tweet = tweet_result({
+      extended_entities: {
+        media: [
+          {
+            type: "photo",
+            media_url_https: "https://pbs.twimg.com/media/p.jpg",
+          },
+        ],
+      },
+    });
+    answer = (url) => {
+      if (url.includes("UserByScreenName")) {
+        return json({ data: { user: { result: { rest_id: "42" } } } });
+      }
+      if (url.includes("UserTweets")) {
+        return json(user_body(item(tweet), cursor_entry));
+      }
+      return json({}, 404);
+    };
+    const page = await listTwitterPosts("nasa", { cookies: COOKIES });
+    expect(page.posts[0]?.resolved?.urls?.[0]?.filename).toBe(
+      "twitter-1129038424130899969-1.jpg",
+    );
+    expect(page.cursor).toBe("42:NEXT");
+  });
+
+  test("a cursor page skips the handle lookup", async () => {
+    calls.length = 0;
+    answer = (url) =>
+      url.includes("UserTweets") ? json(user_body()) : json({}, 404);
+    const page = await listTwitterPosts("nasa", {
+      cookies: COOKIES,
+      cursor: "42:NEXT",
+    });
+    expect(page.cursor).toBeUndefined();
+    expect(calls.some((u) => u.includes("UserByScreenName"))).toBe(false);
+    expect(
+      calls.some(
+        (u) => u.includes("UserTweets") && u.includes("cursor%22%3A%22NEXT"),
+      ),
+    ).toBe(true);
+  });
+
+  test("posts without media are left out", async () => {
+    answer = (url) => {
+      if (url.includes("UserByScreenName")) {
+        return json({ data: { user: { result: { rest_id: "42" } } } });
+      }
+      if (url.includes("UserTweets")) {
+        return json(user_body(item(tweet_result({}))));
+      }
+      return json({}, 404);
+    };
+    const page = await listTwitterPosts("nasa", { cookies: COOKIES });
+    expect(page.posts).toEqual([]);
   });
 });

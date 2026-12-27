@@ -2,12 +2,13 @@ import {
   listFacebookPosts,
   listInstagramPosts,
   listInstagramSaved,
+  listTwitterPosts,
   type ListPostsOptions,
   type PostPage,
 } from "@totallynotdavid/downloader";
 
 export type Account = {
-  platform: "instagram" | "facebook";
+  platform: "instagram" | "facebook" | "twitter";
   handle: string;
   // How messages name the account: @natgeo, or facebook.com/natgeo.
   name: string;
@@ -43,6 +44,23 @@ const FACEBOOK_SECTIONS = new Set([
 ]);
 // A profile tab such as facebook.com/natgeo/videos lists the same account.
 const FACEBOOK_TABS = new Set(["photos", "posts", "reels", "videos"]);
+
+// Single path segments that name a site section, not an X account.
+const TWITTER_SECTIONS = new Set([
+  "compose",
+  "explore",
+  "hashtag",
+  "home",
+  "i",
+  "intent",
+  "login",
+  "messages",
+  "notifications",
+  "search",
+  "settings",
+  "share",
+  "signup",
+]);
 
 function instagram(handle: string): Account {
   return {
@@ -102,6 +120,15 @@ function facebook(handle: string, path: string): Account {
   };
 }
 
+function twitter(handle: string): Account {
+  return {
+    platform: "twitter",
+    handle,
+    name: `x.com/${handle}`,
+    list: listTwitterPosts,
+  };
+}
+
 function parse_url(target: string): URL | undefined {
   try {
     return new URL(/^https?:\/\//i.test(target) ? target : `https://${target}`);
@@ -125,6 +152,12 @@ export function account(target: string): Account | undefined {
     if (INSTAGRAM_SECTIONS.has(first)) return undefined;
     if (segments.length === 1) return instagram(first);
     return saved(segments);
+  }
+  if (host === "x.com" || host === "twitter.com") {
+    if (segments.length === 1 && !TWITTER_SECTIONS.has(first)) {
+      return twitter(first);
+    }
+    return undefined;
   }
   if (host !== "facebook.com" && host !== "fb.com") return undefined;
   if (first === "profile.php") {

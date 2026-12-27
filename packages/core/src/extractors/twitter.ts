@@ -3,7 +3,7 @@ import { NetworkError, ParseError } from "../errors.ts";
 import type { MediaItem, MediaResult, ResolveOptions } from "../types.ts";
 import { fetch_tweet, type Tweet } from "./twitter-api.ts";
 
-function post_id(url: string): string {
+export function post_id(url: string): string {
   const id = new URL(url).pathname.match(/\/status(?:es)?\/(\d+)/)?.[1];
   if (!id) throw new ParseError("No post ID in the URL", "twitter");
   return id;
@@ -41,20 +41,30 @@ function to_meta(tweet: Tweet): MediaResult["meta"] {
   return meta;
 }
 
+// The media a tweet post carries: its own, then the post it quotes — the
+// embed is part of the post, like a carousel item.
+export function to_result(tweet: Tweet): MediaResult {
+  const posts = tweet.quoted ? [tweet, tweet.quoted] : [tweet];
+  return {
+    urls: posts.flatMap((post) =>
+      post.media.map((m, i) => to_item(m, post.id, i)),
+    ),
+    headers: {},
+    meta: to_meta(tweet),
+  };
+}
+
 export default async function resolve(
   url: string,
   options: ResolveOptions,
 ): Promise<MediaResult> {
   try {
     const tweet = await fetch_tweet(post_id(url), options);
-    if (tweet.media.length === 0) {
+    const result = to_result(tweet);
+    if (result.urls.length === 0) {
       throw new ParseError("No media found in the post", "twitter");
     }
-    return {
-      urls: tweet.media.map((m, i) => to_item(m, tweet.id, i)),
-      headers: {},
-      meta: to_meta(tweet),
-    };
+    return result;
   } catch (e: unknown) {
     if (e instanceof NetworkError || e instanceof ParseError) throw e;
     const message = e instanceof Error ? e.message : "Unknown error";

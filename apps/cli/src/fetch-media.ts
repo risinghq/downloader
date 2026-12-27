@@ -1,6 +1,11 @@
 import { stat } from "node:fs/promises";
 import { dirname } from "node:path";
-import { type MediaResult, resolve } from "@totallynotdavid/downloader";
+import {
+  type MediaResult,
+  type Post,
+  listTwitterThread,
+  resolve,
+} from "@totallynotdavid/downloader";
 import {
   type Cookies,
   type DownloadResult,
@@ -42,6 +47,17 @@ export async function resolve_url(
     platform ?? "instagram",
   );
   return { media: value, cookies: used };
+}
+
+// The posts of the thread an X post URL names, resolved up front like the
+// posts command's listings.
+export async function resolve_thread(url: string): Promise<Post[]> {
+  const { value } = await with_session(
+    (session) => listTwitterThread(url, session ? { cookies: session } : {}),
+    jar_for("twitter", undefined),
+    "twitter",
+  );
+  return value;
 }
 
 // Downloads every file of one resolved post into dir, one at a time.

@@ -65,7 +65,7 @@ export class Pager {
       return await list(handle, options(this.cursor));
     } catch (e) {
       // A saved session exists only where the account's site signs users in.
-      if (platform !== "instagram") throw e;
+      if (platform !== "instagram" && platform !== "twitter") throw e;
       if (this.cookies || !(e instanceof BlockedError)) throw e;
       const saved = await saved_cookies(platform);
       if (!saved) throw e;

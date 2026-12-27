@@ -55,11 +55,20 @@ node stub — guest tokens, syndication, the status page itself — so a signed-
 session's `auth_token` and `ct0` cookies are required; `ct0` goes in the
 `x-csrf-token` header. A refused session surfaces as a block.
 
-- The operation's query id rotates with each web release. The extractor keeps
-  the last known ids and, on a 4xx or a GraphQL error, re-reads them from the
-  status page's JS chunks, which carry a `params:{id,name,operationKind}` map.
+- An operation's query id rotates with each web release. The extractor keeps the
+  last known ids and, on a 4xx or a GraphQL error, re-reads them from the site's
+  JS chunks, which carry a `params:{id,name,operationKind}` map and link to
+  their lazy sibling chunks; the scan walks that graph.
 - The answer is `threaded_conversation_with_injections_v2` instructions; the
-  tweet is the `TimelineTweet` entry whose `rest_id` matches the URL's id.
+  tweet is the `TimelineTweet` entry whose `rest_id` matches the URL's id. A
+  quoted tweet comes inside `quoted_status_result` and its media joins the
+  answer after the post's own.
+- The conversation also carries the author's self-thread: posts whose
+  `self_thread` id matches the thread's first post. `listTwitterThread` reads
+  them from the same call; `downloader <url> --thread` downloads them.
+- `listTwitterPosts` lists an account's media posts: `UserByScreenName` maps the
+  handle to a rest_id, `UserTweets` pages the timeline, and the bottom cursor
+  keyed by the rest_id continues it.
 - Photos come from `pbs.twimg.com/media/` and are fetched at `?name=orig` size.
   A video's `video_info.variants` lists MP4s by bitrate and an HLS playlist; the
   top-bitrate MP4 wins.

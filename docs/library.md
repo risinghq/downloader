@@ -108,8 +108,10 @@ accepts any Pinterest subdomain. Other hostnames must match the table.
 
 `resolve` accepts a post URL, not an account URL. Use
 [`listInstagramPosts`](./instagram.md#list-an-accounts-posts) for Instagram
-accounts and [`listFacebookPosts`](./facebook.md#list-an-accounts-posts) for
-Facebook pages and profiles.
+accounts, [`listFacebookPosts`](./facebook.md#list-an-accounts-posts) for
+Facebook pages and profiles, `listTwitterPosts` for an X account's media posts,
+and `listTwitterThread` for the posts of an X thread. Both X listings need the
+session from [login](./login.md#x).
 
 ## Request failures
 

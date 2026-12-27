@@ -70,6 +70,7 @@ export const posts_spec: CommandSpec = {
     "downloader https://www.instagram.com/<you>/saved/ --all --type video",
     "downloader https://www.instagram.com/<you>/saved/ --by-collection -o saved",
     "downloader https://www.facebook.com/natgeo --limit 5",
+    "downloader https://x.com/nasa --limit 5",
   ],
 };
 
